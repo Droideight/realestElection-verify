@@ -498,6 +498,19 @@ window.VW_SYNC_CORE = (function () {
     if (lines == null) return '<div class="txt">（沒有畫面字檔）</div>';
     return '<div class="txt">' + lines.map(function (l, i) { return '<div class="' + (flags && flags[i] ? cls : 'c') + '">' + (esc(l) || '&nbsp;') + '</div>'; }).join('') + '</div>';
   }
+  // 「劇本存檔的形狀」一包一節：每一支檔一段白話、欄位搬到哪、同一個地方兩邊那一段並排。
+  function shapeHtml(sh) {
+    function fv(k, v) { return v ? '<div class="f"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>' : ''; }
+    function lst(k, a) { return a.length ? '<details class="ptx"><summary>' + esc(k) + '（' + a.length + '）</summary><div class="txt">' + a.map(function (x) { return '<div class="c">' + esc(x) + '</div>'; }).join('') + '</div></details>' : ''; }
+    var o = ['<div class="muted">並排的地方：' + esc(sh.place) + '</div>'];
+    sh.files.forEach(function (f) {
+      o.push('<h3>' + esc(f.file) + (f.diff ? '' : '<span class="badge">兩邊一樣</span>') + '</h3>' +
+        fv('主線放什麼', f.main) + fv('新分支放什麼', f.geo) + fv('為什麼', f.why + (f.rule ? '（裁決 ' + f.rule + '）' : '')) + fv('欄位', f.auto) +
+        lst('只有主線有、搬到別支檔的欄位', f.moved) + lst('只有主線有、新分支沒有的欄位', f.gone) + lst('只有新分支有的欄位', f.added) +
+        (f.m || f.g ? '<details class="ptx"' + (f.diff ? ' open' : '') + '><summary>' + esc(f.what) + '</summary><div class="pair"><div class="col">' + (f.m ? txtBox(f.m, f.fm, 'm') : '<div class="txt">（主線沒有這一段）</div>') + '</div><div class="col">' + (f.g ? txtBox(f.g, f.fg, 'g') : '<div class="txt">（新分支沒有這一段）</div>') + '</div></div></details>' : ''));
+    });
+    return o.join('');
+  }
   function txtPair(t, open) {
     return t ? '<details class="ptx"' + (open ? ' open' : '') + '><summary>畫面字</summary><div class="pair"><div class="col">' + txtBox(t[0], t[1], 'm') + '</div><div class="col">' + txtBox(t[2], t[3], 'g') + '</div></div></details>' : '';
   }
@@ -599,6 +612,7 @@ window.VW_SYNC_CORE = (function () {
       if (ec.length) h.push('<details class="cl"><summary>這個例子驗到的元件 ' + ec.length + ' 個</summary><ul>' + ec.map(function (c) {
         return '<li><a href="' + hrefP(c.pageKey, c.anchor) + '">' + esc(c.name) + '</a>' + (c.pageName !== p.name ? '<span class="muted">（' + esc(c.pageName) + '）</span>' : '') + '</li>';
       }).join('') + '</ul></details>');
+      if (ex.shape) h.push(shapeHtml(ex.shape));
       h.push(checkHtml(ex.id));
       h.push('</div>');
     });
