@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>操作驗證手冊</title>
+<style>
+:root { --bg: #e4e4e4; --paper: #fff; --ink: #000; --ink2: #333; --ink3: #555; --line: #b0b0b0;
+  --accent: #1f3a60; --link: #0033cc; --mark: #fff2a8; --ok: #2a6a2a; --ok-bg: #e6f2e6; --bad: #b00000; --bad-bg: #fbe9e7;
+  --chip: #f0f0f0; --warn: #7a5a00; --warn-bg: #fffbe6; --upd: #1f3a60; --upd-bg: #dfe6ee;
+  --onlyM: #fde2c4; --onlyMi: #6b3500; --onlyG: #d6ecff; --onlyGi: #0b3f70; --gray: #d4d4d4;
+  --f-display: "Times New Roman", "PMingLiU", "新細明體", serif;
+  --f-body: "PMingLiU", "新細明體", "MingLiU", "細明體", "Times New Roman", serif;
+  --f-mono: "Courier New", "MingLiU", "細明體", monospace; color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); }
+body { margin: 0; padding: 12px 8px 24px; font: 15px/1.6 var(--f-body); -webkit-text-size-adjust: 100%; }
+button, input, textarea, select { font: inherit; color: inherit; }
+a { color: var(--link); }
+.wrap { max-width: 1180px; margin: 0 auto; background: var(--paper); border: 1px solid #808080; }
+.wrap > header { background: #1f3a60; color: #fff; border-bottom: 3px solid #b8860b; padding: 12px 18px 0; }
+.wrap > header h1 { position: relative; margin: 2px 0 8px; padding-right: 120px; font: bold 26px/1.2 var(--f-display); color: #fff; }
+.wrap > header h1 span { color: #e8d7a8; font-size: 18px; font-weight: normal; margin-left: 8px; }
+.upd { position: absolute; right: 0; bottom: 0; margin: 0; font: normal 12px/1.6 var(--f-body); color: #cfd8e3; white-space: nowrap; }
+#bar { background: #ece9d8; margin: 6px -18px 0; padding: 4px 10px; border-top: 1px solid #808080; display: flex; flex-wrap: wrap; gap: 2px 0; font-size: 13px; }
+#bar a { color: var(--link); text-decoration: underline; border-right: 1px solid #999; padding: 0 8px; white-space: nowrap; }
+#bar a:hover { color: #cc0000; }
+#bar a.phone { display: none; }
+#tools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 6px 18px; border-bottom: 1px solid #808080; background: #f7f6ef; font-size: 13px; }
+#tools .s { display: flex; gap: 4px; align-items: center; flex: 1 1 260px; min-width: 0; }
+#q { flex: 1; min-width: 0; height: 28px; border: 1px solid #999; border-radius: 0; padding: 0 6px; background: #fff; font-size: 14px; }
+#qx { border: 1px solid #999; border-radius: 2px; background: #f0f0f0; height: 28px; padding: 0 8px; display: none; font-size: 13px; }
+#tools label { display: flex; gap: 4px; align-items: center; white-space: nowrap; }
+#tools select { height: 28px; border: 1px solid #999; border-radius: 0; background: #fff; font-size: 13px; }
+#cols { display: flex; align-items: flex-start; }
+#toc { width: 260px; flex: none; background: #f4f2e8; border-right: 1px solid var(--line); font-size: 13px; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 6px 0 12px; }
+#toc h3 { margin: 12px 10px 4px; font: bold 14px/1.3 var(--f-display); color: #1f3a60; border-bottom: 1px solid #c9c4a8; padding-bottom: 2px; }
+#toc a { display: block; padding: 3px 10px; color: var(--link); text-decoration: underline; line-height: 1.35; border-left: 3px solid transparent; }
+#toc a.cur { border-left-color: #1f3a60; background: #e6e2cc; color: #000; text-decoration: none; font-weight: bold; }
+#toc a.gray { color: #777; background: var(--gray); text-decoration: none; }
+#toc a small { color: var(--ink3); margin-left: 4px; text-decoration: none; display: inline-block; }
+#toc a small.dn { color: var(--bad); }
+.dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: middle; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+#main { flex: 1; min-width: 0; padding: 14px 18px 18px; }
+@media (max-width: 899px) {
+  #bar a.phone { display: inline; font-weight: bold; }
+  #cols { display: block; }
+  #toc { display: none; width: auto; position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--line); }
+  #toc.open { display: block; }
+}
+@media (max-width: 600px) {
+  .wrap > header { padding: 10px 12px 0; }
+  .wrap > header h1 { font-size: 24px; padding-right: 0; margin: 2px 0 4px; }
+  .wrap > header h1 span { display: block; margin: 3px 0 0; padding-right: 112px; font-size: 17px; line-height: 1.3; }
+  .upd { bottom: 1px; }
+  #bar { margin: 6px -12px 0; padding: 4px 4px; }
+  #tools { padding: 6px 12px; }
+  #main { padding: 12px; }
+}
+.wrap > header h1, #bar a, h1, h2, h3, th, summary, button, .ex-title, .upd, #tools label { word-break: keep-all; overflow-wrap: break-word; }
+h1 { font: bold 22px/1.3 var(--f-display); color: #1f3a60; margin: 4px 0 6px; }
+h2 { font: bold 18px/1.3 var(--f-display); color: #1f3a60; border-bottom: 2px solid #1f3a60; padding-bottom: 3px; margin: 22px 0 8px; }
+h2 a { text-decoration: none; color: inherit; }
+.code { color: var(--ink3); font: 13px var(--f-mono); }
+.card { background: var(--paper); border: 1px solid var(--line); padding: 10px 12px; margin: 12px 0; }
+.ex-title { font: bold 17px/1.35 var(--f-display); color: #1f3a60; margin: 0 0 8px; }
+.stale { background: var(--warn-bg); color: var(--warn); border: 1px solid #c9b46a; padding: 6px 10px; margin: 0 0 10px; font-weight: bold; }
+.stale details { font-weight: normal; font-size: 13px; margin-top: 4px; }
+.grayline { background: var(--gray); color: #444; border: 1px solid #a0a0a0; padding: 4px 10px; margin: 0 0 10px; }
+.auto { font-weight: bold; }
+.f { margin: 10px 0; }
+.f > .k { font-size: 13px; font-weight: bold; color: var(--ink3); }
+.f > .v { white-space: pre-wrap; overflow-wrap: anywhere; }
+.f.see > .v { background: #f6f6f6; border: 1px solid #d0d0d0; padding: 6px 8px; }
+.steps { list-style: none; padding: 0; margin: 6px 0; }
+.step { border-top: 1px solid #d0d0d0; padding: 10px 0; }
+.step .n { display: inline-block; min-width: 24px; background: #1f3a60; color: #fff; text-align: center; font-size: 13px; line-height: 20px; margin-right: 8px; padding: 0 5px; }
+.step .t { white-space: pre-wrap; overflow-wrap: anywhere; }
+.thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; align-items: start; }
+.thumbs.one { grid-template-columns: minmax(0, 60%); justify-content: center; }
+.thumbs.others { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+.thumb { border: 2px groove #d0d0d0; border-radius: 0; overflow: hidden; background: #fafafa; padding: 0; cursor: zoom-in; display: block; width: 100%; text-align: left; }
+.thumb img { width: 100%; height: auto; display: block; }
+.thumb span { display: block; font-size: 12px; color: var(--ink2); padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thumb .ph { aspect-ratio: 375 / 812; display: flex; align-items: center; justify-content: center; color: var(--ink3); font-size: 13px; }
+@media (min-width: 700px) { .step.withimg { display: grid; grid-template-columns: 1fr 300px; gap: 14px; } .step.withimg .thumbs, .step.withimg .thumbs.one { margin-top: 0; grid-template-columns: 1fr; } .step.withimg .thumb img { max-height: 520px; object-fit: contain; } }
+.pairs { margin-top: 6px; }
+.pr { border: 1px solid #d0d0d0; padding: 6px; margin-top: 8px; background: #fcfcfc; }
+.pr.diff { border-color: #c08080; }
+.prh { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+.prh .nm { font-family: var(--f-mono); overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+.col { min-width: 0; display: flex; flex-direction: column; }
+.who { display: inline-block; font-size: 12px; padding: 0 6px; border: 1px solid #999; background: #f0f0f0; margin-bottom: 3px; }
+.who.g { background: #dfe6ee; border-color: #8aa0b8; }
+.col .thumb img { max-height: 480px; object-fit: contain; }
+.col .none { border: 1px dashed var(--bad); color: var(--bad); padding: 14px 8px; text-align: center; font-weight: bold; font-size: 13px; }
+.col .grayc { background: var(--gray); border: 1px solid #a0a0a0; min-height: 90px; flex: 1; }
+.reason { font-size: 12.5px; color: var(--ink2); margin-top: 4px; overflow-wrap: anywhere; }
+.why { font-size: 13px; background: var(--warn-bg); color: var(--warn); border: 1px solid #c9b46a; padding: 4px 8px; margin: 6px 0 0; }
+.why.unm { background: var(--bad-bg); color: var(--bad); border-color: #d09090; }
+.why .cz { display: block; }
+details.ptx { margin-top: 4px; }
+details.ptx summary { cursor: pointer; font-size: 12.5px; color: var(--ink3); }
+.txt { font: 12px/1.45 var(--f-mono); background: #f7f7f7; border: 1px solid #c8c8c8; padding: 4px; max-height: 360px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.txt div.m { background: var(--onlyM); color: var(--onlyMi); }
+.txt div.g { background: var(--onlyG); color: var(--onlyGi); }
+.legend span { display: inline-block; padding: 0 6px; margin-right: 6px; font-size: 13px; border: 1px solid #c8c8c8; }
+.lm { background: var(--onlyM); color: var(--onlyMi); } .lg { background: var(--onlyG); color: var(--onlyGi); }
+.ev { font-size: 13px; margin: 4px 0; padding: 4px 8px; border: 1px solid #d09090; background: var(--bad-bg); }
+.check { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.check button { border: 1px solid #999; background: #f0f0f0; border-radius: 2px; padding: 4px 12px; min-height: 36px; }
+.check button.on.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: bold; border-style: inset; }
+.check button.on.bad { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); font-weight: bold; border-style: inset; }
+.check input { flex: 1 1 200px; min-width: 0; height: 36px; border: 1px solid #999; border-radius: 0; padding: 0 8px; background: #fff; }
+.badge { display: inline-block; font-size: 12px; padding: 0 6px; border: 1px solid #c0c0c0; background: var(--chip); color: var(--ink2); margin-right: 6px; }
+.badge.r-same { background: var(--ok-bg); color: var(--ok); } .badge.r-diff { background: var(--bad-bg); color: var(--bad); }
+.badge.r-none { background: var(--chip); color: var(--ink3); } .badge.r-upd { background: var(--upd-bg); color: var(--upd); }
+.badge.d { background: var(--bad-bg); color: var(--bad); border-color: #d09090; font-weight: bold; }
+.rr { margin: 2px 0 8px; } details.rr summary { cursor: pointer; list-style: none; } details.rr summary::-webkit-details-marker { display: none; }
+details.rr summary::after { content: ' ▾'; color: var(--ink3); font-size: 12px; } details.rr[open] summary::after { content: ' ▴'; }
+.rrl { font-size: 14px; margin: 6px 0 0 4px; overflow-wrap: anywhere; } .rrl b { color: var(--ink3); margin-right: 8px; }
+.rdot { display: inline-block; width: 9px; height: 9px; margin-left: 6px; vertical-align: middle; border: 2px solid var(--ink3); }
+.rdot.diff { border-color: var(--bad); }
+.res { display: block; color: var(--ink); background: var(--paper); border: 1px solid var(--line); padding: 6px 10px; margin: 6px 0; text-decoration: none; }
+.res b { font-size: 15px; color: var(--link); text-decoration: underline; } .res .sn { color: var(--ink2); font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+mark { background: var(--mark); color: inherit; padding: 0 1px; }
+.muted { color: var(--ink3); font-size: 14px; }
+.comp .ch { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; margin-bottom: 4px; }
+.comp .ch b { font-size: 16px; margin-right: 4px; overflow-wrap: anywhere; }
+.comp .f { margin: 8px 0; }
+.badge.t-edit { background: var(--upd-bg); color: var(--upd); } .badge.t-op { background: var(--chip); color: var(--ink2); }
+.badge.t-show { background: var(--warn-bg); color: var(--warn); } .badge.t-gone { background: var(--chip); color: var(--ink3); text-decoration: line-through; }
+.badge.s-ok { background: var(--ok-bg); color: var(--ok); } .badge.s-gone { background: var(--chip); color: var(--ink3); } .badge.s-no { background: var(--bad-bg); color: var(--bad); }
+a.golink { display: inline-block; padding: 4px 10px; border: 1px solid #999; background: #f0f0f0; border-radius: 2px; overflow-wrap: anywhere; }
+details.cl { margin: 10px 0; border: 1px solid var(--line); padding: 0 10px; }
+details.cl summary { min-height: 32px; display: flex; align-items: center; cursor: pointer; font-weight: bold; color: var(--ink2); }
+details.cl ul { margin: 0 0 10px; padding-left: 1.2em; } details.cl li { margin: 4px 0; overflow-wrap: anywhere; }
+.flash { outline: 3px solid #b8860b; outline-offset: 2px; transition: outline-color 1.5s; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.btn { border: 1px solid #999; background: #f0f0f0; border-radius: 2px; padding: 4px 12px; min-height: 32px; font-size: 14px; }
+.btn.pri { border-style: inset; font-weight: bold; color: #900; }
+textarea.export { width: 100%; min-height: 220px; border: 1px solid #999; border-radius: 0; padding: 8px; background: #fff; font: 14px var(--f-mono); }
+.todo { background: var(--warn-bg); color: var(--warn); padding: 0 2px; }
+.para { margin: 8px 0; overflow-wrap: anywhere; }
+ol.plain { margin: 8px 0; padding-left: 1.6em; } ol.plain li { margin: 4px 0; overflow-wrap: anywhere; }
+.startimg { margin: 10px 0; } .startimg img { width: 100%; height: auto; display: block; border: 2px groove #d0d0d0; }
+.pager { display: flex; justify-content: space-between; gap: 10px; margin: 24px 0 20px; }
+.pager a { flex: 1; border: 1px solid var(--line); padding: 6px 10px; background: #fafafa; font-size: 14px; }
+.pager a.next { text-align: right; }
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
+th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { background: #e8e8e8; font-weight: normal; }
+table.cause { min-width: 760px; }
+table.cause td.n { text-align: right; white-space: nowrap; }
+table.cause td.v { white-space: nowrap; font-weight: bold; }
+table.cause tr.unm td.v { color: var(--bad); }
+table.cause details summary { cursor: pointer; color: var(--link); }
+table.cause details a { display: block; font-size: 12px; }
+#lb { position: fixed; inset: 0; z-index: 50; background: #e4e4e4; display: none; flex-direction: column; }
+#lb.open { display: flex; }
+#lbbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #1f3a60; color: #fff; border-bottom: 3px solid #b8860b; }
+#lbbar .cap { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lbbar button { background: #f0f0f0; color: #000; border: 1px solid #999; border-radius: 2px; min-width: 40px; height: 36px; font-size: 16px; }
+#lbimgwrap { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y pinch-zoom; }
+#lbimg { display: block; margin: 0 auto; max-width: 100%; background: #fff; }
+#lbimg.fit { max-height: calc(100vh - 56px); }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1><small class="upd" id="upd" title="最後更新（台灣時間）"></small>操作驗證手冊<span id="side"></span></h1>
+  <nav id="bar"><a href="#" class="phone" id="menuBtn">目錄</a><a href="#">首頁</a><a href="#start">開始前</a><a href="#mine">我的打勾與匯出</a><a href="#comp" id="compLink">逐元件表</a><a href="#causes" id="causeLink">兩邊不一樣的原因</a></nav>
+</header>
+<div id="tools">
+  <span class="s"><input id="q" type="search" placeholder="搜尋頁名、劇本、畫面上的字、數字" autocomplete="off" enterkeyhint="search"><button id="qx">清除</button></span>
+  <label id="fDiffL"><input type="checkbox" id="fDiff">只看兩邊不一樣的</label>
+  <label id="fPackL">依包<select id="fPack"><option value="">全部</option></select></label>
+</div>
+<div id="cols">
+  <nav id="toc"></nav>
+  <main id="main"></main>
+</div>
+</div>
+<div id="lb" role="dialog" aria-label="放大圖">
+  <div id="lbbar">
+    <button id="lbprev" aria-label="上一張">‹</button>
+    <div class="cap" id="lbcap"></div>
+    <button id="lbfit" aria-label="原尺寸／整張">⤢</button>
+    <button id="lbnext" aria-label="下一張">›</button>
+    <button id="lbclose" aria-label="關閉">✕</button>
+  </div>
+  <div id="lbimgwrap"><img id="lbimg" class="fit" alt=""></div>
+</div>
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var D = window.VW_DATA;
+  var $ = function (s) { return document.querySelector(s); };
+  var IMG = {}; var waiting = {}; var PTX = {};
+  window.VW_PAIR = function (key, map) { PTX[key] = map; };
+  // 一頁的圖太多時分成好幾支（D.bundles[key] 是陣列），全部到齊才算載入完。
+  var PART = {};
+  window.VW_IMG = function (key, map) {
+    var fn = D.bundles[key], n = Array.isArray(fn) ? fn.length : 1;
+    var got = PART[key] || (PART[key] = { n: 0, map: {} });
+    Object.keys(map).forEach(function (k) { got.map[k] = map[k]; });
+    if (++got.n < n) return;
+    IMG[key] = got.map; delete PART[key];
+    (waiting[key] || []).forEach(function (f) { f(); }); delete waiting[key];
+  };
+  function loadBundle(key, cb) {
+    if (IMG[key]) { cb(); return; }
+    if (waiting[key]) { waiting[key].push(cb); return; }
+    waiting[key] = [cb];
+    var fn = D.bundles[key]; if (!fn) return;
+    (Array.isArray(fn) ? fn : [fn]).forEach(function (f) {
+      var s = document.createElement('script'); s.src = 'img/' + f; document.head.appendChild(s);
+    });
+  }
+  // ── 打勾（只存在這台裝置） ──
+  // 哪一邊（主線＝舊畫面、新分支＝新畫面）：頁首印出來，打勾分開存（主線沿用原本的鍵）。
+  var SIDE = D.side || { key: 'main', label: '' };
+  var sideEl = document.getElementById('side');
+  // 主線那一份並排兩邊；新分支自己那一份印它是哪一邊（「新分支：…」改成「新分支（…）」，標題不用冒號）。
+  var sideText = D.paired ? '主線與新分支並排' : String(SIDE.label).replace(/^([^：]+)：(.+)$/, '$1（$2）');
+  sideEl.textContent = sideText;
+  document.title = '操作驗證手冊 ' + sideText;
+  document.getElementById('upd').textContent = D.stamp || '';
+  if (!D.paired) { $('#fDiffL').style.display = 'none'; $('#fPackL').style.display = 'none'; $('#causeLink').style.display = 'none'; }
+  if (!(D.comps || []).length) $('#compLink').style.display = 'none';
+  // ── 兩顆篩選（只看兩邊不一樣的、依包；存在這台裝置） ──
+  var F = { diff: false, pack: '' };
+  try { F = JSON.parse(localStorage.getItem('verify_web_filter_v1') || '') || F; } catch (e) {}
+  if (!D.paired) F = { diff: false, pack: '' };
+  var PACKS = D.packs || [];
+  $('#fPack').innerHTML = '<option value="">全部</option>' + PACKS.map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('');
+  $('#fDiff').checked = !!F.diff; $('#fPack').value = F.pack || '';
+  function saveF() { try { localStorage.setItem('verify_web_filter_v1', JSON.stringify(F)); } catch (e) {} }
+  $('#fDiff').onchange = function () { F.diff = this.checked; saveF(); route(); };
+  $('#fPack').onchange = function () { F.pack = this.value; saveF(); route(); };
+  var LS = 'verify_web_marks_v1' + (SIDE.key === 'main' ? '' : '_' + SIDE.key);
+  var marks = {};
+  try { marks = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { marks = {}; }
+  function saveMarks() { try { localStorage.setItem(LS, JSON.stringify(marks)); } catch (e) {} }
+  // ── 索引 ──
+  var pages = [], byKey = {};
+  D.chapters.forEach(function (c, ci) {
+    c.pages.forEach(function (p) { p.chapter = c; p.ci = ci; pages.push(p); byKey[p.key] = p; });
+  });
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // 畫面上不顯示劇本的內部代號（tw_legis_full「台灣立法院 2024」只印「台灣立法院 2024」）；搜尋仍讀原文。
+  function hideIds(s) {
+    return String(s == null ? '' : s)
+      .replace(/\b[a-z]{2,}_[a-z0-9_]+\s*(?=「)/g, '')
+      // 頁面代號（edit.poll.list、圖 edit.box/02）也不印；圖號留著。
+      .replace(/\b(?:home|edit|sim|tv|wizard|tool)(?:\.[a-z0-9_]+)+\/?/g, '');
+  }
+  // 〔待重驗〕：那一句整句黃底（主控台還沒確認的句子）。
+  function vis(s) { return esc(hideIds(s)).replace(/[^。；\n]*〔待重驗〕/g, function (m) { return '<span class="todo">' + m + '</span>'; }).replace(/\*\*([^*\n]+)\*\*/g, '<b class="auto">$1</b>'); }
+  function numv(s) { return s.replace(/(\d),(?=\d{3})/g, '$1').replace(/(\d+)萬(\d{4})/g, '$1$2'); }
+  function exText(p, ex) {
+    var t = [p.name, p.sub || '', p.code, ex.title || ''];
+    for (var k in p.common) t.push(p.common[k]);
+    for (var k2 in ex.fields) t.push(ex.fields[k2]);
+    ex.steps.forEach(function (s) { t.push(s.text); });
+    (p.commonSteps || []).forEach(function (s) { t.push(s.text); });
+    (ex.rerun || []).concat(p.rerunPage || []).forEach(function (x) { t.push(x.seen || '', x.book || ''); });
+    t = t.concat(ex.loose || [], p.commonLoose || []);
+    return t.join('\n');
+  }
+  pages.forEach(function (p) {
+    p.examples.forEach(function (ex) { var t = exText(p, ex); ex._s = (t + '\n' + numv(t)).toLowerCase(); });
+    p._screen = (p.screen || '').toLowerCase();
+  });
+  // ── 逐元件表 ──
+  // 逐元件表：產生器已把每一列整理成卡（name／type／status／cells／link），link 指到頁與例子。
+  var comps = D.comps || [], compById = {};
+  comps.forEach(function (c, i) {
+    c.anchor = 'comp' + i; compById[c.id] = c;
+    var t = [c.name, c.pageName, c.type, c.status, c.link ? c.link.label : (c.need || '')].concat(c.cells.map(function (x) { return x[1]; })).join('\n');
+    c._s = (t + '\n' + numv(t)).toLowerCase();
+  });
+  function hrefP(key, a) { return '#p=' + encodeURIComponent(key) + (a ? '&a=' + encodeURIComponent(a) : ''); }
+  var TYPEC = { '編輯': 't-edit', '操作': 't-op', '顯示': 't-show', '已拿掉': 't-gone' };
+  function stClass(s) { return s === '已驗' ? 's-ok' : s === '已拿掉' ? 's-gone' : 's-no'; }
+  function checkHtml(id) {
+    var m = marks[id] || {};
+    return '<div class="check" data-id="' + esc(id) + '"><button class="ok' + (m.s === 'ok' ? ' on' : '') + '" data-s="ok">✓ 我驗過了</button><button class="bad' + (m.s === 'bad' ? ' on' : '') + '" data-s="bad">✗ 有問題</button><input type="text" placeholder="備註（一行）" value="' + esc(m.n || '') + '"></div>';
+  }
+  function compCard(c, showPage) {
+    return '<div class="card comp" id="' + c.anchor + '"><div class="ch"><b>' + esc(c.name) + '</b>' +
+      (c.type ? '<span class="badge ' + (TYPEC[c.type] || '') + '">' + esc(c.type) + '</span>' : '') +
+      (c.status ? '<span class="badge ' + stClass(c.status) + '">' + esc(c.status) + '</span>' : '') + '</div>' +
+      (showPage ? '<div class="muted">' + esc(c.pageName) + '</div>' : '') +
+      c.cells.map(function (x) { return '<div class="f"><div class="k">' + esc(x[0]) + '</div><div class="v">' + vis(x[1]) + '</div></div>'; }).join('') +
+      (c.link ? '<div class="f"><a class="golink" href="' + hrefP(c.link.key, c.link.ex) + '">照這個例子做：' + esc(c.link.label) + ' ›</a></div>' : '<div class="f muted">' + esc(c.status || '還沒有例子') + (c.need ? '：' + esc(c.need.replace(/^差什麼：/, '')) : '') + '</div>') +
+      checkHtml(c.id) + '</div>';
+  }
+  function compsOfPage(p) { return comps.filter(function (c) { return c.pageKey === p.key; }); }
+  // ── 11-24 重驗（產生器已把表的每一列掛到例子或頁上：ex.rerun、p.rerunPage） ──
+  function rkind(x) { if (x.res === '不一樣') return /^是/.test(x.updated || '') ? 'upd' : 'diff'; if (x.res === '一樣') return 'same'; return 'none'; }
+  var RLABEL = { same: '11-24 重驗：一樣', diff: '11-24 重驗：不一樣', none: '11-24 這趟沒驗到', upd: '11-24 重驗後已更新' };
+  // 原因欄：提交雜湊、檔名、頁面代號不印，整句照原意。
+  function cleanWhy(t) {
+    return hideIds(String(t || '')
+      .replace(/\b[0-9a-f]{7,40}\b/g, '')
+      .replace(/[\w./~-]+\.(dart|py|tsv|json|md|png|txt|sh)\b/g, '')
+      .replace(/`/g, ''))
+      .replace(/（\s*[、，,]?\s*）|\(\s*\)/g, '').replace(/[ \t]{2,}/g, ' ');
+  }
+  function rerunHtml(list) {
+    return (list || []).map(function (x) {
+      var k = rkind(x), badge = '<span class="badge r-' + k + '">' + RLABEL[k] + '</span>';
+      if (k === 'same') return '<div class="rr">' + badge + '</div>';
+      var lines = [['手冊寫的數', x.book], ['這趟看到的數', x.seen], ['原因', cleanWhy(x.why)]]
+        .filter(function (l) { return l[1] && String(l[1]).trim(); })
+        .map(function (l) { return '<div class="rrl"><b>' + l[0] + '</b>' + esc(hideIds(l[1])) + '</div>'; }).join('');
+      return '<details class="rr"><summary>' + badge + '</summary>' + (lines || '<div class="rrl">（表上沒有寫細節）</div>') + '</details>';
+    }).join('');
+  }
+  function rerunRows(p) {
+    var all = (p.rerunPage || []).slice();
+    p.examples.forEach(function (ex) { all = all.concat(ex.rerun || []); });
+    return all;
+  }
+  function rerunMark(p) {
+    var rows = rerunRows(p), m = null;
+    rows.forEach(function (x) { var k = rkind(x); if (k === 'diff') m = 'diff'; else if (k === 'none' && m !== 'diff') m = 'none'; });
+    return m;
+  }
+  // ── 目錄 ──
+  function markOf(p) {
+    var st = null;
+    p.examples.map(function (ex) { return ex.id; }).concat(compsOfPage(p).map(function (c) { return c.id; })).forEach(function (id) { var m = marks[id]; if (m && m.s === 'bad') st = 'bad'; else if (m && m.s === 'ok' && st !== 'bad') st = st || 'ok'; });
+    return st;
+  }
+  // 篩選：依包＝例子寫到的包或開頁走查的包；只看兩邊不一樣的＝不一樣、而且沒有灰掉的那幾張圖。
+  function exShown(ex) { return !F.pack || (ex.packs || []).indexOf(F.pack) >= 0; }
+  function shotShown(g) { return !F.pack || g.pack === F.pack; }
+  function pageShown(p) {
+    if (F.diff && !p.nDiff) return false;
+    if (F.pack && !p.examples.some(exShown) && !(p.shots || []).some(shotShown)) return false;
+    return true;
+  }
+  function renderToc(cur) {
+    var h = ['<h3>開始前</h3><a href="#start"' + (cur === 'start' ? ' class="cur"' : '') + '>每個例子開始前都一樣的幾步</a>',
+             '<a href="#mine"' + (cur === 'mine' ? ' class="cur"' : '') + '>我的打勾與匯出</a>'];
+    if (comps.length) h.push('<a href="#comp"' + (cur === 'comp' ? ' class="cur"' : '') + '>逐元件表</a>');
+    D.chapters.forEach(function (c) {
+      h.push('<h3>' + esc(c.title) + '</h3>');
+      c.pages.forEach(function (p) {
+        var m = markOf(p);
+        var tag = p.key.indexOf('~補') > 0 ? '<small>補做</small>' : p.key.indexOf('~真機') > 0 ? '<small>真機</small>' : '';
+        if (!pageShown(p)) return;
+        var cls = (cur === p.key ? 'cur' : '') + (p.allGray ? ' gray' : '');
+        var cnt = D.paired ? (p.nDiff ? '<small class="dn">不一樣 ' + p.nDiff + '</small>' : '') + (p.nGray ? '<small>封住 ' + p.nGray + ' 例</small>' : '') : '';
+        h.push('<a href="#p=' + encodeURIComponent(p.key) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + esc(p.name) + tag + cnt + (m ? '<span class="dot ' + m + '"></span>' : '') + (rerunMark(p) ? '<span class="rdot ' + rerunMark(p) + '" title="11-24 重驗"></span>' : '') + '</a>');
+      });
+    });
+    $('#toc').innerHTML = h.join('');
+  }
+  // ── 一頁 ──
+  var lbList = [], lbIdx = 0, lbKey = null;
+  function thumbHtml(key, rel) {
+    var name = rel.split('/').pop().replace(/\.png$/, '');
+    var src = IMG[key] && IMG[key][rel];
+    var m = D.imgMeta[rel];
+    var i = lbList.push(rel) - 1;
+    return '<button class="thumb" data-i="' + i + '">' + (src ? '<img loading="lazy" alt="' + esc(name) + '" src="' + src + '"' + (m ? ' width="' + m[0] + '" height="' + m[1] + '"' : '') + '>' : '<div class="ph">圖載入中…</div>') + '<span>' + esc(name) + '</span></button>';
+  }
+  function field(k, v, cls) { return v ? '<div class="f ' + (cls || '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + vis(v) + '</div></div>' : ''; }
+  // ── 兩邊並排 ──
+  var SIDEN = { main: '主線', geo: '新分支' };
+  var causeBy = {}; (D.causes || []).forEach(function (c) { causeBy[c.name] = c; });
+  var anchorsUsed = {};
+  function txtBox(lines, flags, cls) {
+    if (lines == null) return '<div class="txt">（沒有畫面字檔）</div>';
+    return '<div class="txt">' + lines.map(function (l, i) { return '<div class="' + (flags && flags[i] ? cls : 'c') + '">' + (esc(l) || '&nbsp;') + '</div>'; }).join('') + '</div>';
+  }
+  function txtPair(t, open) {
+    return t ? '<details class="ptx"' + (open ? ' open' : '') + '><summary>畫面字</summary><div class="pair"><div class="col">' + txtBox(t[0], t[1], 'm') + '</div><div class="col">' + txtBox(t[2], t[3], 'g') + '</div></div></details>' : '';
+  }
+  function whyHtml(e, gray) {
+    if (!e.d || gray) return '';
+    var cz = e.c || [];
+    return cz.length ? '<div class="why">為什麼不一樣' + cz.map(function (n) { var c = causeBy[n]; return '<span class="cz">・' + esc(n) + '（' + esc(c ? c.verdict : '') + (c && c.rule ? '，裁決 ' + esc(c.rule) : '') + '）</span>'; }).join('') + '</div>'
+      : '<div class="why unm">為什麼不一樣　還沒對裁決</div>';
+  }
+  function who(sd) { return '<span class="who' + (sd === 'geo' ? ' g' : '') + '">' + SIDEN[sd] + '</span>'; }
+  function noneHtml(sd, reason, what) { return '<div class="none">' + SIDEN[sd] + '沒有' + what + '</div>' + (reason ? '<div class="reason">' + esc(reason) + '</div>' : ''); }
+  function pairHtml(key, rel, gray) {
+    var e = (byKey[key].pairs || {})[rel];
+    if (!D.paired || !e) return '<div class="pr">' + thumbHtml(key, rel) + '</div>';
+    var g = !!(gray || e.gr);
+    if (F.diff && !(e.d && !g)) return '';
+    var name = rel.split('/').pop().replace(/\.png$/, '');
+    var id = 'pr:' + rel, idAttr = anchorsUsed[id] ? '' : ' id="' + esc(id) + '"'; anchorsUsed[id] = 1;
+    var tag = g ? '' : e.d ? '<span class="badge d">' + (e.o ? SIDEN[e.o] + '沒有這一張' : '兩邊不一樣') + '</span>' : '<span class="badge">兩邊一樣</span>';
+    var mcol = '<div class="col">' + who('main') + (e.m ? thumbHtml(key, rel) : noneHtml('main', e.r, '這一張')) + '</div>';
+    var gcol = '<div class="col">' + who('geo') + (g ? '<div class="grayc"></div>' : e.o === 'geo' ? noneHtml('geo', e.r, '這一張') : thumbHtml(key, e.same ? rel : e.g)) + '</div>';
+    return '<div class="pr' + (e.d && !g ? ' diff' : '') + '"' + idAttr + '><div class="prh"><span class="nm">' + esc(name) + '</span>' + tag +
+      (e.nt ? '<span class="badge">沒有畫面字</span>' : '') + '</div>' + whyHtml(e, g) + '<div class="pair">' + mcol + gcol + '</div>' +
+      (g ? '' : txtPair((PTX[key] || {})[rel], e.d)) + '</div>';
+  }
+  function shotHtml(key, e) {
+    if (F.diff && !e.d) return '';
+    var tag = e.d ? '<span class="badge d">' + (e.o ? SIDEN[e.o] + '沒有這一步' : '兩邊不一樣') + '</span>' : '<span class="badge">兩邊一樣</span>';
+    function col(sd) {
+      var k = e[sd.charAt(0)];
+      if (e.nr === sd) return '<div class="col">' + who(sd) + '<div class="none">這一包' + SIDEN[sd] + '沒有跑</div></div>';
+      if (e.o === sd) return '<div class="col">' + who(sd) + noneHtml(sd, e.r, '這一步') + '</div>';
+      return '<div class="col">' + who(sd) + (k ? thumbHtml(key, k) : '') + '</div>';
+    }
+    return '<div class="pr' + (e.d ? ' diff' : '') + '" id="' + esc(e.id) + '"><div class="prh"><span class="nm">' + esc(e.img) + '</span>' + tag + '</div>' +
+      (e.desc.length ? '<div class="reason">' + vis(e.desc.join('\n')) + '</div>' : '') +
+      (e.descGeo ? '<div class="reason">新分支的說明　' + vis(e.descGeo.join('\n')) + '</div>' : '') +
+      whyHtml(e, false) + '<div class="pair">' + col('main') + col('geo') + '</div>' + txtPair((PTX[key] || {})[e.id], e.d) + '</div>';
+  }
+  function exHasDiff(p, ex) {
+    if (ex.gray) return false;
+    var refs = [];
+    ex.steps.forEach(function (s) { refs = refs.concat(s.imgs); });
+    for (var k in (ex.fieldImgs || {})) refs = refs.concat(ex.fieldImgs[k]);
+    return refs.some(function (r) { var e = (p.pairs || {})[r]; return e && e.d && !e.gr; });
+  }
+  function renderPage(key) {
+    var p = byKey[key]; if (!p) { renderHome(); return; }
+    renderToc(key);
+    lbKey = key; lbList = []; anchorsUsed = {};
+    var h = ['<div class="muted">' + esc(p.chapter.title) + '</div><h1>' + esc(p.name) + '</h1>' + (p.sub ? '<div class="muted">' + vis(p.sub) + '</div>' : '') + (key.indexOf('~補') > 0 ? '<div class="muted">後來補做的例子</div>' : '') + (key.indexOf('~真機') > 0 ? '<div class="muted">iOS 模擬器上的真 app 操作</div>' : '')];
+    if (D.paired) h.push('<div class="muted legend">畫面字底色　<span class="lm">只有主線有的那一行</span><span class="lg">只有新分支有的那一行</span></div>');
+    if ((p.rerunPage || []).length) h.push('<div class="card"><div class="k muted">整頁</div>' + rerunHtml(p.rerunPage) + '</div>');
+    var cf = p.common || {};
+    var shown = {};
+    function imgsHtml(imgs, gray) {
+      if (!imgs.length) return '';
+      imgs.forEach(function (r) { shown[r] = 1; });
+      if (D.paired) { var o = imgs.map(function (r) { return pairHtml(key, r, gray); }).join(''); return o ? '<div class="pairs">' + o + '</div>' : ''; }
+      return '<div class="thumbs' + (imgs.length === 1 ? ' one' : '') + '">' + imgs.map(function (r) { return thumbHtml(key, r); }).join('') + '</div>';
+    }
+    function stepsHtml(steps, label, gray) {
+      if (!steps.length) return '';
+      var o = ['<div class="f"><div class="k">' + label + '</div><ol class="steps">'];
+      steps.forEach(function (s) {
+        var th = imgsHtml(s.imgs, gray);
+        if (F.diff && !th) return;
+        o.push('<li class="step' + (th && !D.paired ? ' withimg' : '') + '"><div><span class="n">' + esc(s.n || '・') + '</span><span class="t">' + vis(s.text) + '</span></div>' + th + '</li>');
+      });
+      o.push('</ol></div>');
+      return o.join('');
+    }
+    function fieldI(ex, k, cls) {
+      var v = ex.fields[k]; if (!v) return '';
+      var ims = (ex.fieldImgs || {})[k] || [];
+      return '<div class="f ' + (cls || '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + vis(v) + '</div>' + imgsHtml(ims, ex.gray) + '</div>';
+    }
+    if (Object.keys(cf).length || (p.commonLoose || []).length || (p.commonSteps || []).length) {
+      h.push('<div class="card">' + field('用哪一包', cf['用哪一包']) + field('怎麼到這一頁', cf['怎麼到這一頁']) +
+        Object.keys(cf).filter(function (k) { return k !== '用哪一包' && k !== '怎麼到這一頁'; }).map(function (k) { return field(k, cf[k]); }).join('') +
+        stepsHtml(p.commonSteps || [], '每個例子共同的步驟', !!p.allGray) +
+        ((p.commonLoose || []).length ? '<div class="f"><div class="v">' + vis(p.commonLoose.join('\n')) + '</div></div>' : '') + '</div>');
+    }
+    p.examples.forEach(function (ex, ei) {
+      if (!exShown(ex) || (F.diff && !exHasDiff(p, ex))) return;
+      h.push('<div class="card" id="' + esc(ex.id) + '">');
+      if (ex.title || p.examples.length > 1) h.push('<div class="ex-title">' + esc(ex.title || ('例子 ' + (ei + 1))) + '</div>');
+      if (D.paired && ex.gray) h.push('<div class="grayline">' + esc(ex.gray) + '</div>');
+      if ((ex.stale || []).length) h.push('<div class="stale">資料已換，待重跑<details><summary>為什麼</summary>' + ex.stale.map(function (w) { return '<div>' + esc(w) + '</div>'; }).join('') + '</details></div>');
+      if (ex.drift) h.push('<div class="stale">這一例錄完之後程式又改過 ' + ex.drift[0] + ' 次（錄的時候是 ' + esc(ex.drift[1]) + '）；不一定動到這一頁，對不上時先想到這一點</div>');
+      h.push(rerunHtml(ex.rerun));
+      h.push(fieldI(ex, '用哪一包') + fieldI(ex, '怎麼到這一頁'));
+      h.push(stepsHtml(ex.steps, '步驟', ex.gray));
+      h.push(fieldI(ex, '會看到', 'see') + fieldI(ex, '為什麼是對的') + fieldI(ex, '改之前是多少') +
+        fieldI(ex, '重跑一次一樣嗎') + fieldI(ex, '要多久') + fieldI(ex, '注意'));
+      if ((ex.loose || []).length) h.push('<div class="f"><div class="v">' + vis(ex.loose.join('\n')) + '</div></div>');
+      var ec = (ex.comps || []).map(function (id) { return compById[id]; }).filter(Boolean);
+      if (ec.length) h.push('<details class="cl"><summary>這個例子驗到的元件 ' + ec.length + ' 個</summary><ul>' + ec.map(function (c) {
+        return '<li><a href="' + hrefP(c.pageKey, c.anchor) + '">' + esc(c.name) + '</a>' + (c.pageName !== p.name ? '<span class="muted">（' + esc(c.pageName) + '）</span>' : '') + '</li>';
+      }).join('') + '</ul></details>');
+      h.push(checkHtml(ex.id));
+      h.push('</div>');
+    });
+    var sh = D.paired ? (p.shots || []).filter(shotShown) : [];
+    var shh = [];
+    sh.forEach(function (g) {
+      var st = g.steps.map(function (e) { return shotHtml(key, e); }).join('');
+      if (F.diff && !st) return;
+      shh.push('<div class="card"><div class="ex-title">' + esc(g.title) + '</div>' +
+        (g.events || []).map(function (ev) { return '<div class="ev">' + SIDEN[ev.side] + esc(ev.kind) + '　' + esc(ev.text) + '</div>'; }).join('') +
+        (g.notRun || []).map(function (x) { return '<div class="ev">' + SIDEN[x] + '這一包沒有跑</div>'; }).join('') + st + '</div>');
+    });
+    if (shh.length) h.push('<h2>六包各開一次</h2>' + shh.join(''));
+    var rest = p.imgs.filter(function (r) { return !shown[r]; });
+    if (rest.length && !F.pack) {
+      var ro = D.paired ? rest.map(function (r) { return pairHtml(key, r, !!p.allGray); }).join('') : rest.map(function (r) { return thumbHtml(key, r); }).join('');
+      if (ro) h.push('<h2>這一頁的其他圖（照順序）</h2>' + (D.paired ? '<div class="pairs">' + ro + '</div>' : '<div class="thumbs others">' + ro + '</div>'));
+    }
+    var cr = compsOfPage(p);
+    if (cr.length && !F.diff && !F.pack) h.push('<h2>這一頁的元件（' + cr.length + ' 個）</h2>' + cr.map(function (c) { return compCard(c, false); }).join(''));
+    var vis2 = pages.filter(pageShown), pi = vis2.indexOf(p), prev = vis2[pi - 1], next = vis2[pi + 1];
+    h.push('<div class="pager">' + (prev ? '<a href="#p=' + encodeURIComponent(prev.key) + '">‹ ' + esc(prev.name) + '</a>' : '<span></span>') + (next ? '<a class="next" href="#p=' + encodeURIComponent(next.key) + '">' + esc(next.name) + ' ›</a>' : '<span></span>') + '</div>');
+    $('#main').innerHTML = h.join('');
+    // 畫面字框捲到第一行上底色的地方。
+    $('#main').querySelectorAll('details[open] .txt').forEach(function (t) { var f = t.querySelector('.m, .g'); if (f) t.scrollTop = Math.max(0, f.offsetTop - t.offsetTop - 24); });
+    if (!IMG[key]) loadBundle(key, function () { if (location.hash.indexOf('#p=' + encodeURIComponent(key)) === 0) { var y = window.scrollY; renderPage(key); if (pendingA) goAnchor(); else window.scrollTo(0, y); } });
+  }
+  var compState = { type: '', status: '', onlyNo: false };
+  function renderComp() {
+    renderToc('comp');
+    var nOk = comps.filter(function (c) { return c.status === '已驗'; }).length;
+    var nNo = comps.filter(function (c) { return !c.link; }).length;
+    var types = [], sts = [];
+    comps.forEach(function (c) { if (c.type && types.indexOf(c.type) < 0) types.push(c.type); if (c.status && sts.indexOf(c.status) < 0) sts.push(c.status); });
+    var order = ['編輯', '操作', '顯示', '已拿掉']; types.sort(function (x, y) { return (order.indexOf(x) + 99) % 99 - (order.indexOf(y) + 99) % 99; });
+    var rows = comps.filter(function (c) {
+      if (compState.type && c.type !== compState.type) return false;
+      if (compState.status && c.status !== compState.status) return false;
+      if (compState.onlyNo && c.link) return false;
+      return true;
+    });
+    var btn = function (k, v, label) { var on = k === 'onlyNo' ? compState.onlyNo : compState[k] === v; return '<button class="btn' + (on ? ' pri' : '') + '" data-ck="' + k + '" data-cv="' + esc(v) + '">' + esc(label) + '</button>'; };
+    var h = ['<h1>逐元件表</h1><p>共 ' + comps.length + ' 個元件：已驗 ' + nOk + '、還沒有例子 ' + nNo + '。</p>',
+      '<div class="muted">類型</div><div class="ctl">' + types.map(function (t) { return btn('type', t, t); }).join('') + '</div>',
+      '<div class="muted">狀態</div><div class="ctl">' + sts.map(function (t) { return btn('status', t, t); }).join('') + btn('onlyNo', '1', '只看還沒有例子的') + '</div>',
+      '<p class="muted">' + (rows.length === comps.length ? '顯示全部 ' + rows.length + ' 個' : '符合 ' + rows.length + ' / ' + comps.length + ' 個') + (compState.type || compState.status || compState.onlyNo ? '　<a href="#comp" id="cClr">全部顯示</a>' : '') + '</p>'];
+    pages.forEach(function (p) {
+      var g = rows.filter(function (c) { return c.pageKey === p.key; });
+      if (g.length) h.push('<h2><a href="' + hrefP(p.key) + '">' + esc(p.name) + '</a> <span class="muted">' + g.length + ' 個</span></h2>' + g.map(function (c) { return compCard(c, false); }).join(''));
+    });
+    var orphan = rows.filter(function (c) { return !c.pageKey; });
+    if (orphan.length) h.push('<h2>找不到頁的元件</h2>' + orphan.map(function (c) { return compCard(c, true); }).join(''));
+    if (!rows.length) h.push('<p class="muted">沒有符合的元件。</p>');
+    $('#main').innerHTML = h.join('');
+    $('#main').querySelectorAll('[data-ck]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-ck'), v = b.getAttribute('data-cv');
+        if (k === 'onlyNo') compState.onlyNo = !compState.onlyNo; else compState[k] = compState[k] === v ? '' : v;
+        var y = window.scrollY; renderComp(); window.scrollTo(0, y);
+      };
+    });
+    var cc = $('#cClr'); if (cc) cc.onclick = function (e) { e.preventDefault(); compState = { type: '', status: '', onlyNo: false }; renderComp(); };
+  }
+  function renderStart() {
+    renderToc('start');
+    var key = '__start';
+    var h = ['<h1>每個例子開始前都一樣的幾步</h1>'];
+    (D.common || []).forEach(function (c) {
+      h.push('<div class="card">' + (c.title ? '<div class="ex-title">' + esc(c.title) + '</div>' : ''));
+      c.blocks.forEach(function (b) {
+        if (b.t === 'p') h.push('<p class="para">' + vis(b.text) + '</p>');
+        else if (b.t === 'ol') h.push('<ol class="plain">' + b.items.map(function (x) { return '<li>' + vis(x) + '</li>'; }).join('') + '</ol>');
+        else if (b.t === 'img') {
+          var src = IMG[key] && IMG[key][b.src];
+          h.push('<div class="startimg" style="max-width:' + b.w + 'px">' + (src ? '<img alt="" src="' + src + '">' : '<div class="ph">圖載入中…</div>') + '</div>');
+        }
+      });
+      h.push('</div>');
+    });
+    $('#main').innerHTML = h.join('');
+    if (!IMG[key]) loadBundle(key, function () { if (location.hash === '#start') renderStart(); });
+  }
+  function exportText() {
+    var L = ['操作驗證手冊：我的打勾（' + new Date().toISOString().slice(0, 10) + '）'];
+    pages.forEach(function (p) {
+      p.examples.forEach(function (ex, ei) {
+        var m = marks[ex.id]; if (!m || (!m.s && !m.n)) return;
+        L.push((m.s === 'ok' ? '✓ 驗過' : m.s === 'bad' ? '✗ 有問題' : '・備註') + '｜' + p.chapter.title + '｜' + p.name + (p.key !== p.code ? '（' + p.key.split('~')[1] + '）' : '') + (p.examples.length > 1 ? '｜' + (ex.title || ('例子 ' + (ei + 1))) : '') + (m.n ? '｜' + m.n : ''));
+      });
+    });
+    comps.forEach(function (c) {
+      var m = marks[c.id]; if (!m || (!m.s && !m.n)) return;
+      L.push((m.s === 'ok' ? '✓ 驗過' : m.s === 'bad' ? '✗ 有問題' : '・備註') + '｜元件｜' + c.pageName + '｜' + c.name + (m.n ? '｜' + m.n : ''));
+    });
+    if (L.length === 1) L.push('（還沒有打勾）');
+    return L.join('\n');
+  }
+  function renderMine() {
+    renderToc('mine');
+    var nOk = 0, nBad = 0, total = 0;
+    pages.forEach(function (p) { p.examples.forEach(function (ex) { total++; var m = marks[ex.id]; if (m && m.s === 'ok') nOk++; if (m && m.s === 'bad') nBad++; }); });
+    var cOk = 0, cBad = 0; comps.forEach(function (c) { var m = marks[c.id]; if (m && m.s === 'ok') cOk++; if (m && m.s === 'bad') cBad++; });
+    $('#main').innerHTML = '<h1>我的打勾與匯出</h1><p>共 ' + total + ' 個例子：驗過 ' + nOk + '、有問題 ' + nBad + '。' + (comps.length ? '元件 ' + comps.length + ' 個：驗過 ' + cOk + '、有問題 ' + cBad + '。' : '') + '打勾只存在這台裝置的瀏覽器裡。</p>' +
+      '<textarea class="export" id="exp" readonly>' + esc(exportText()) + '</textarea><div class="ctl"><button class="btn pri" id="cp">複製這段文字</button><span class="muted" id="cpmsg"></span></div>';
+    $('#cp').onclick = function () {
+      var ta = $('#exp'), msg = $('#cpmsg');
+      var done = function () { msg.textContent = '已複製'; };
+      try { navigator.clipboard.writeText(ta.value).then(done, function () { ta.select(); document.execCommand('copy'); done(); }); }
+      catch (e) { ta.select(); try { document.execCommand('copy'); done(); } catch (e2) { msg.textContent = '沒有複製成功'; } }
+    };
+  }
+  var homeFilter = '';
+  function renderHome() {
+    renderToc('');
+    var nEx = 0; pages.forEach(function (p) { nEx += p.examples.length; });
+    var cnt = { same: 0, diff: 0, none: 0, upd: 0 }, nr = 0;
+    pages.forEach(function (p) { rerunRows(p).forEach(function (x) { cnt[rkind(x)]++; nr++; }); });
+    var h = ['<h1>操作驗證手冊</h1><p>每一頁至少一個例子，寫明用哪一包、一步一步按什麼、最後看到哪個數、為什麼是對的。</p><p class="muted">' + pages.length + ' 頁、' + nEx + ' 個例子。</p>'];
+    if (D.paired) {
+      var nS = 0, nD = 0, nG = 0;
+      pages.forEach(function (p) { nG += p.nGray || 0; nD += p.nDiff || 0; for (var r in (p.pairs || {})) if (!p.pairs[r].gr) nS++; (p.shots || []).forEach(function (g) { nS += g.steps.length; }); });
+      h.push('<p>每一張圖左邊是主線、右邊是新分支（選舉區跟地理區分開）。共 ' + nS + ' 步，兩邊不一樣 ' + nD + ' 步；新分支跑不了而灰掉的例子 ' + nG + ' 個，不算進兩邊不一樣。</p>');
+    }
+    if (comps.length) {
+      var chs = [], pgIn = {};
+      comps.forEach(function (c) { var pg = byKey[c.pageKey]; if (!pg) return; pgIn[pg.key] = 1; if (chs.indexOf(pg.chapter) < 0) chs.push(pg.chapter); });
+      var nIn = Object.keys(pgIn).length, nCh = 0; chs.forEach(function (c) { nCh += c.pages.length; });
+      h.push('<p>逐元件表目前只有樣張 ' + comps.length + ' 個元件，在「' + chs.map(function (c) { return esc(c.title.replace(/^[一二三四五六七八九十]+、/, '')); }).join('」「') + '」' + nCh + ' 頁中的 ' + nIn + ' 頁；其餘還沒做。<a href="#comp">看逐元件表</a></p>');
+    }
+    if (nr) {
+      h.push('<p>11-24 重驗 ' + nr + ' 項：一樣 ' + cnt.same + '、不一樣 ' + cnt.diff + (cnt.upd ? '、重驗後已更新 ' + cnt.upd : '') + '、這趟沒驗到 ' + cnt.none + '。</p>');
+      h.push('<div class="ctl"><button class="btn' + (homeFilter === 'diff' ? ' pri' : '') + '" data-f="diff">只看「不一樣」</button><button class="btn' + (homeFilter === 'none' ? ' pri' : '') + '" data-f="none">只看「沒驗到」</button>' + (homeFilter ? '<button class="btn" data-f="">全部</button>' : '') + '</div>');
+    }
+    if (homeFilter) {
+      pages.forEach(function (p) {
+        var items = [];
+        (p.rerunPage || []).forEach(function (x) { if (rkind(x) === homeFilter) items.push('整頁'); });
+        p.examples.forEach(function (ex, ei) { (ex.rerun || []).forEach(function (x) { if (rkind(x) === homeFilter) items.push(ex.title || (p.examples.length > 1 ? '例子 ' + (ei + 1) : '這一頁的例子')); }); });
+        if (items.length) h.push('<a class="res" href="#p=' + encodeURIComponent(p.key) + '"><b>' + esc(p.name) + '</b>' + (p.key !== p.code ? '（' + esc(p.key.split('~')[1]) + '）' : '') + '<div class="sn">' + items.map(esc).join('；') + '</div></a>');
+      });
+    } else {
+      D.chapters.forEach(function (c) {
+        h.push('<h2>' + esc(c.title) + '</h2>');
+        c.pages.forEach(function (p) { h.push('<a class="res" href="#p=' + encodeURIComponent(p.key) + '"><b>' + esc(p.name) + '</b></a>'); });
+      });
+    }
+    if (D.paired && (D.causes || []).length) h.push(causesHtml());
+    $('#main').innerHTML = h.join('');
+    $('#main').querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { homeFilter = b.getAttribute('data-f'); renderHome(); }; });
+  }
+  // 兩邊不一樣的原因：一群一列，列出這一群的每一步（連到那一頁那一張圖）。
+  function causesHtml() {
+    var UNM = function (v) { return String(v || '').indexOf('對不到') === 0; };
+    var cs = D.causes.slice().sort(function (a, b) { return (UNM(b.verdict) - UNM(a.verdict)) || (b.steps.length - a.steps.length); });
+    var cnt = {}, order = [];
+    D.causes.forEach(function (c) { if (!cnt[c.verdict]) { cnt[c.verdict] = [0, 0]; order.push(c.verdict); } cnt[c.verdict][0]++; cnt[c.verdict][1] += c.steps.length; });
+    var nUnm = 0; pages.forEach(function (p) {
+      for (var r in (p.pairs || {})) { var e = p.pairs[r]; if (e.d && !e.gr && !(e.c || []).length) nUnm++; }
+      (p.shots || []).forEach(function (g) { g.steps.forEach(function (e) { if (e.d && !(e.c || []).length) nUnm++; }); });
+    });
+    return '<h2 id="causes">兩邊不一樣的原因（' + D.causes.length + ' 群）</h2><p>' +
+      order.map(function (k) { return esc(k) + ' ' + cnt[k][0] + ' 群 ' + cnt[k][1] + ' 步'; }).join('，') +
+      '。一步有兩種原因時兩群都算；還沒對裁決的 ' + nUnm + ' 步不在這張表裡。</p>' +
+      '<div class="tbl"><table class="cause"><tr><th>群</th><th>步數</th><th>判定</th><th>裁決</th><th>白話說明</th><th>根據</th></tr>' +
+      cs.map(function (c) {
+        return '<tr class="' + (UNM(c.verdict) ? 'unm' : '') + '"><td>' + esc(c.name) + '<details><summary>每一步</summary>' +
+          c.steps.map(function (x) { return '<a href="' + hrefP(x.key, x.a) + '">' + esc(x.name) + '　' + esc(x.img) + '</a>'; }).join('') +
+          '</details></td><td class="n">' + c.steps.length + '</td><td class="v">' + esc(c.verdict) + '</td>' +
+          '<td>' + (c.rule ? '<b>' + esc(c.rule) + '</b>　' + esc(c.quote) : '') + '</td><td>' + esc(c.what) + '</td><td>' + esc(c.basis) +
+          ((c.extra || []).length ? '<details><summary>補拍的 ' + c.extra.length + ' 張圖</summary>' + c.extra.map(function (x) { return '<div class="code">' + esc(x.name) + '</div><img src="' + x.src + '" style="max-width:260px;display:block" title="' + esc(x.text) + '">'; }).join('') + '</details>' : '') + '</td></tr>';
+      }).join('') + '</table></div>';
+  }
+  // ── 搜尋 ──
+  function snippet(text, q) {
+    var low = text.toLowerCase(), i = low.indexOf(q);
+    if (i < 0) { var nt = numv(text), j = nt.toLowerCase().indexOf(q); if (j < 0) return ''; text = nt; i = j; }
+    var a = Math.max(0, i - 30), b = Math.min(text.length, i + q.length + 50);
+    return (a > 0 ? '…' : '') + esc(text.slice(a, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length, b)) + (b < text.length ? '…' : '');
+  }
+  function renderSearch(raw) {
+    var q = raw.trim().toLowerCase(); if (!q) { route(); return; }
+    var terms = q.split(/\s+/);
+    var res = [];
+    pages.forEach(function (p) {
+      p.examples.forEach(function (ex) {
+        var inText = terms.every(function (t) { return ex._s.indexOf(t) >= 0 || p._screen.indexOf(t) >= 0; });
+        if (!inText) return;
+        var full = exText(p, ex);
+        var sn = snippet(hideIds(full).replace(/\n+/g, ' '), terms[0]) || '';
+        var scr = !sn && p.screen ? snippet(p.screen.replace(/\n+/g, ' '), terms[0]) : '';
+        res.push('<a class="res" href="#p=' + encodeURIComponent(p.key) + '"><b>' + esc(p.name) + '</b>' + (ex.title ? '｜' + esc(ex.title) : '') + '<div class="sn">' + (sn || (scr ? '畫面上的字：' + scr : '')) + '</div></a>');
+      });
+    });
+    var cm = comps.filter(function (c) { return terms.every(function (t) { return c._s.indexOf(t) >= 0; }); });
+    $('#main').innerHTML = '<h1>搜尋「' + esc(raw.trim()) + '」</h1><p class="muted">' + res.length + ' 個例子' + (cm.length ? '、' + cm.length + ' 個元件' : '') + '</p>' + res.join('') + (cm.length ? '<h2>元件</h2>' + cm.slice(0, 60).map(function (c) { return compCard(c, true); }).join('') : '');
+    renderToc('');
+  }
+  var qT = null;
+  $('#q').addEventListener('input', function () {
+    $('#qx').style.display = this.value ? 'block' : 'none';
+    clearTimeout(qT); var v = this.value; qT = setTimeout(function () { renderSearch(v); window.scrollTo(0, 0); }, 120);
+  });
+  $('#qx').onclick = function () { $('#q').value = ''; this.style.display = 'none'; route(); };
+  // ── 路由 ──
+  function route() {
+    var h = location.hash;
+    $('#toc').classList.remove('open');
+    if (h.indexOf('#p=') === 0) {
+      var parts = h.slice(3).split('&a=');
+      pendingA = parts[1] ? decodeURIComponent(parts[1]) : null;
+      renderPage(decodeURIComponent(parts[0]));
+      if (pendingA) goAnchor();
+    }
+    else if (h === '#start') renderStart();
+    else if (h === '#mine') renderMine();
+    else if (h === '#comp' && comps.length) renderComp();
+    else if (h === '#causes') { renderHome(); var c = document.getElementById('causes'); if (c) c.scrollIntoView(); }
+    else renderHome();
+  }
+  var pendingA = null;
+  // 跳到例子或元件卡；圖載入後版面會變長，載入完再跳一次（見 renderPage 的 loadBundle）。
+  function goAnchor() {
+    var el = document.getElementById(pendingA); if (!el) return;
+    var y = el.getBoundingClientRect().top + window.scrollY - 8;
+    window.scrollTo(0, y);
+    el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600);
+    if (IMG[lbKey]) pendingA = null;
+  }
+  window.addEventListener('hashchange', function () { if ($('#q').value) { $('#q').value = ''; $('#qx').style.display = 'none'; } window.scrollTo(0, 0); route(); });
+  $('#menuBtn').onclick = function (e) { e.preventDefault(); $('#toc').classList.toggle('open'); };
+  // ── 打勾 ──
+  $('#main').addEventListener('click', function (e) {
+    var b = e.target.closest('.check button');
+    if (b) {
+      var box = b.parentNode, id = box.getAttribute('data-id'), s = b.getAttribute('data-s');
+      var m = marks[id] || {}; m.s = m.s === s ? '' : s; marks[id] = m; saveMarks();
+      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-s') === m.s); });
+      renderToc(lbKey); return;
+    }
+    var t = e.target.closest('.thumb');
+    if (t) { openLb(+t.getAttribute('data-i')); }
+  });
+  $('#main').addEventListener('change', function (e) {
+    if (e.target.matches('.check input')) {
+      var id = e.target.parentNode.getAttribute('data-id'); var m = marks[id] || {}; m.n = e.target.value.trim(); marks[id] = m; saveMarks();
+    }
+  });
+  // ── 放大圖 ──
+  function showLb() {
+    var rel = lbList[lbIdx]; var src = IMG[lbKey] && IMG[lbKey][rel];
+    $('#lbimg').src = src || ''; $('#lbcap').textContent = (lbIdx + 1) + ' / ' + lbList.length + '　' + rel.split('/').pop().replace(/\.png$/, '');
+    $('#lbimgwrap').scrollTop = 0;
+  }
+  function openLb(i) { if (i < 0) return; lbIdx = i; $('#lb').classList.add('open'); showLb(); }
+  function step(d) { lbIdx = (lbIdx + d + lbList.length) % lbList.length; showLb(); }
+  $('#lbprev').onclick = function () { step(-1); }; $('#lbnext').onclick = function () { step(1); };
+  $('#lbclose').onclick = function () { $('#lb').classList.remove('open'); };
+  $('#lbfit').onclick = function () { $('#lbimg').classList.toggle('fit'); };
+  document.addEventListener('keydown', function (e) {
+    if (!$('#lb').classList.contains('open')) return;
+    if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') $('#lbclose').onclick();
+  });
+  var tx = null, ty = null;
+  $('#lbimgwrap').addEventListener('touchstart', function (e) { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } else tx = null; }, { passive: true });
+  $('#lbimgwrap').addEventListener('touchend', function (e) {
+    if (tx == null || !$('#lbimg').classList.contains('fit')) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  route();
+})();
+</script>
+</body>
+</html>
