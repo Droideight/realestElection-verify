@@ -625,7 +625,7 @@ window.VW_SYNC_CORE = (function () {
         (g.events || []).map(function (ev) { return '<div class="ev">' + SIDEN[ev.side] + esc(ev.kind) + '　' + esc(ev.text) + '</div>'; }).join('') +
         (g.notRun || []).map(function (x) { return '<div class="ev">' + SIDEN[x] + '這一包沒有跑</div>'; }).join('') + st + '</div>');
     });
-    if (shh.length) h.push('<h2>六包各開一次</h2>' + shh.join(''));
+    if (shh.length) h.push('<h2>' + (key === 'wizard.pages' ? '六種選制各走一趟' : '六包各開一次') + '</h2>' + shh.join(''));
     var rest = p.imgs.filter(function (r) { return !shown[r]; });
     if (rest.length && !F.pack) {
       var ro = D.paired ? rest.map(function (r) { return pairHtml(key, r, !!p.allGray); }).join('') : rest.map(function (r) { return thumbHtml(key, r); }).join('');
