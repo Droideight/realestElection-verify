@@ -589,6 +589,7 @@ window.VW_SYNC_CORE = (function () {
       var ims = (ex.fieldImgs || {})[k] || [];
       return '<div class="f ' + (cls || '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + vis(v) + '</div>' + imgsHtml(ims, ex.gray) + '</div>';
     }
+    if ((p.old || []).length) h.push('<div class="stale">這一頁的夾裡有 ' + p.old.length + ' 支舊檔（不在任何一趟走查的名單上）<details><summary>哪幾支</summary>' + p.old.map(function (f) { return '<div>' + esc(f) + '</div>'; }).join('') + '</details></div>');
     if (Object.keys(cf).length || (p.commonLoose || []).length || (p.commonSteps || []).length) {
       h.push('<div class="card">' + field('用哪一包', cf['用哪一包']) + field('怎麼到這一頁', cf['怎麼到這一頁']) +
         Object.keys(cf).filter(function (k) { return k !== '用哪一包' && k !== '怎麼到這一頁'; }).map(function (k) { return field(k, cf[k]); }).join('') +
