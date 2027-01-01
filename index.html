@@ -159,12 +159,25 @@ ol.plain { margin: 8px 0; padding-left: 1.6em; } ol.plain li { margin: 4px 0; ov
 table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
 th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 th { background: #e8e8e8; font-weight: normal; }
-table.cause { min-width: 760px; }
+table.cause { min-width: 680px; table-layout: fixed; }
+table.cause tr.seen > td { background: #f2f2f2; color: #666; }
+table.cause tr.posrow > td { background: #f7f6ef; }
+table.cause tr.more > td { background: #fafafa; }
+table.cause .f { margin: 4px 0; }
+.ruleno { display: block; font-size: 11.5px; color: var(--ink3); }
+.lk { border: none; background: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font-size: 13px; text-align: left; }
+.czk { border: 1px solid #999; background: #f0f0f0; border-radius: 2px; padding: 2px 6px; min-height: 32px; width: 100%; font-size: 12.5px; line-height: 1.35; cursor: pointer; }
+.czk.on { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: bold; border-style: inset; }
+details.fold { margin-top: 8px; }
+details.fold > summary { cursor: pointer; font-size: 13px; color: #777; background: #f4f4f4; border: 1px solid #d0d0d0; padding: 3px 8px; word-break: normal; overflow-wrap: anywhere; }
+details.unj { border: 1px solid var(--line); padding: 0 10px; margin: 4px 0; }
+details.unj summary { cursor: pointer; padding: 4px 0; }
+details.unj a { display: block; font-size: 13px; padding: 2px 0 2px 14px; overflow-wrap: anywhere; }
 table.cause td.n { text-align: right; white-space: nowrap; }
 table.cause td.v { white-space: nowrap; font-weight: bold; }
 table.cause tr.unm td.v { color: var(--bad); }
 table.cause details summary { cursor: pointer; color: var(--link); }
-table.cause details a { display: block; font-size: 12px; }
+table.cause tr.more a { display: block; font-size: 12px; }
 #lb { position: fixed; inset: 0; z-index: 50; background: #e4e4e4; display: none; flex-direction: column; }
 #lb.open { display: flex; }
 #lbbar { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #1f3a60; color: #fff; border-bottom: 3px solid #b8860b; }
@@ -473,8 +486,9 @@ window.VW_SYNC_CORE = (function () {
         var m = markOf(p);
         var tag = p.key.indexOf('~補') > 0 ? '<small>補做</small>' : p.key.indexOf('~真機') > 0 ? '<small>真機</small>' : '';
         if (!pageShown(p)) return;
+        var nLive = D.paired ? liveDiff(p) : 0;
         var cls = (cur === p.key ? 'cur' : '') + (p.allGray ? ' gray' : '');
-        var cnt = D.paired ? (p.nDiff ? '<small class="dn">不一樣 ' + p.nDiff + '</small>' : '') + (p.nGray ? '<small>封住 ' + p.nGray + ' 例</small>' : '') : '';
+        var cnt = D.paired ? (nLive ? '<small class="dn">不一樣 ' + nLive + '</small>' : '') + (p.nGray ? '<small>封住 ' + p.nGray + ' 例</small>' : '') : '';
         h.push('<a href="#p=' + encodeURIComponent(p.key) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + esc(p.name) + tag + cnt + (m ? '<span class="dot ' + m + '"></span>' : '') + (rerunMark(p) ? '<span class="rdot ' + rerunMark(p) + '" title="11-24 重驗"></span>' : '') + '</a>');
       });
     });
@@ -494,6 +508,36 @@ window.VW_SYNC_CORE = (function () {
   var SIDEN = { main: '主線', geo: '新分支' };
   var causeBy = {}; (D.causes || []).forEach(function (c) { causeBy[c.name] = c; });
   var anchorsUsed = {};
+  // 判定的白話（只管顯示，群表裡的值不動）。
+  var VERDICT = { '已裁': '你裁過', '已裁（中間級別）': '你裁過（你說可以，邊界還沒細看）', '隨機：已證明': '亂數造成，已證明',
+    '主控端判定不是錯': '我判的，你可以推翻', '每次都會變': '每次跑都會變' };
+  function verdictText(v) { return VERDICT[v] || v || ''; }
+  // ── 一種原因勾一次：勾存在 marks 裡（鍵「cz|群名」），跟「我驗過了」同一條存法與同步。
+  function causeMarkId(name) { return 'cz|' + name; }
+  function causeSeen(name) { var m = marks[causeMarkId(name)]; return !!(m && m.s === 'ok'); }
+  function causePos(name) { var c = causeBy[name]; return !!(c && c.pos); }
+  // 這一步收起來：每一種原因不是勾過、就是只有位置不同。沒有原因的步不收。
+  function folded(e) { var cz = e.c || []; return !!e.d && cz.length > 0 && cz.every(function (n) { return causeSeen(n) || causePos(n); }); }
+  // 一頁裡兩邊不一樣的每一步（灰掉的不算）：[{a: 錨, e: 那一步, label: 印的名字}]。
+  function diffSteps(p) {
+    var out = [];
+    for (var r in (p.pairs || {})) { var e = p.pairs[r]; if (e.d && !e.gr) out.push({ a: 'pr:' + r, e: e, label: r.split('/').pop().replace(/\.png$/, '') }); }
+    (p.shots || []).forEach(function (g) { g.steps.forEach(function (e) { if (e.d) out.push({ a: e.id, e: e, label: g.title.replace(/（[A-Za-z0-9_]+）/, '') + '　' + e.img }); }); });
+    return out;
+  }
+  function liveDiff(p) { return (p.nDiff || 0) - diffSteps(p).filter(function (x) { return folded(x.e); }).length; }
+  // 還沒有人判過原因的步。
+  function unjudged(p) { return diffSteps(p).filter(function (x) { return !(x.e.c || []).length; }); }
+  // 點開過的（收起來的步、大表的各段）記在這裡，重畫時照舊開著。
+  var opened = {};
+  function foldHtml(id, idAttr, name, e, body) {
+    var k = 'fold|' + id;
+    return '<details class="fold"' + idAttr + ' data-open="' + esc(k) + '"' + (opened[k] ? ' open' : '') + '><summary>' + esc(name) + '　原因：' + e.c.map(esc).join('、') + '</summary>' + body + '</details>';
+  }
+  // 畫面字框捲到第一行上底色的地方。
+  function scrollTxt(root) {
+    root.querySelectorAll('details[open] .txt').forEach(function (t) { var f = t.querySelector('.m, .g'); if (f) t.scrollTop = Math.max(0, f.offsetTop - t.offsetTop - 24); });
+  }
   function txtBox(lines, flags, cls) {
     if (lines == null) return '<div class="txt">（沒有畫面字檔）</div>';
     return '<div class="txt">' + lines.map(function (l, i) { return '<div class="' + (flags && flags[i] ? cls : 'c') + '">' + (esc(l) || '&nbsp;') + '</div>'; }).join('') + '</div>';
@@ -517,7 +561,7 @@ window.VW_SYNC_CORE = (function () {
   function whyHtml(e, gray) {
     if (!e.d || gray) return '';
     var cz = e.c || [];
-    return cz.length ? '<div class="why">為什麼不一樣' + cz.map(function (n) { var c = causeBy[n]; return '<span class="cz">・' + esc(n) + '（' + esc(c ? c.verdict : '') + (c && c.rule ? '，裁決 ' + esc(c.rule) : '') + '）</span>'; }).join('') + '</div>'
+    return cz.length ? '<div class="why">為什麼不一樣' + cz.map(function (n) { var c = causeBy[n]; return '<span class="cz">・' + esc(n) + '（' + esc(c ? verdictText(c.verdict) : '') + (c && c.rule ? '，裁決 ' + esc(c.rule) : '') + '）</span>'; }).join('') + '</div>'
       : '<div class="why unm">為什麼不一樣　還沒對裁決</div>';
   }
   function who(sd) { return '<span class="who' + (sd === 'geo' ? ' g' : '') + '">' + SIDEN[sd] + '</span>'; }
@@ -532,9 +576,11 @@ window.VW_SYNC_CORE = (function () {
     var tag = g ? '' : e.d ? '<span class="badge d">' + (e.o ? SIDEN[e.o] + '沒有這一張' : '兩邊不一樣') + '</span>' : '<span class="badge">兩邊一樣</span>';
     var mcol = '<div class="col">' + who('main') + (e.m ? thumbHtml(key, rel) : noneHtml('main', e.r, '這一張')) + '</div>';
     var gcol = '<div class="col">' + who('geo') + (g ? '<div class="grayc"></div>' : e.o === 'geo' ? noneHtml('geo', e.r, '這一張') : thumbHtml(key, e.same ? rel : e.g)) + '</div>';
-    return '<div class="pr' + (e.d && !g ? ' diff' : '') + '"' + idAttr + '><div class="prh"><span class="nm">' + esc(name) + '</span>' + tag +
+    var fo = !g && folded(e);
+    var body = '<div class="pr' + (e.d && !g ? ' diff' : '') + '"' + (fo ? '' : idAttr) + '><div class="prh"><span class="nm">' + esc(name) + '</span>' + tag +
       (e.nt ? '<span class="badge">沒有畫面字</span>' : '') + '</div>' + whyHtml(e, g) + '<div class="pair">' + mcol + gcol + '</div>' +
       (g ? '' : txtPair((PTX[key] || {})[rel], e.d)) + '</div>';
+    return fo ? foldHtml(id, idAttr, name, e, body) : body;
   }
   function shotHtml(key, e) {
     if (F.diff && !e.d) return '';
@@ -545,10 +591,12 @@ window.VW_SYNC_CORE = (function () {
       if (e.o === sd) return '<div class="col">' + who(sd) + noneHtml(sd, e.r, '這一步') + '</div>';
       return '<div class="col">' + who(sd) + (k ? thumbHtml(key, k) : '') + '</div>';
     }
-    return '<div class="pr' + (e.d ? ' diff' : '') + '" id="' + esc(e.id) + '"><div class="prh"><span class="nm">' + esc(e.img) + '</span>' + tag + '</div>' +
+    var fo = folded(e), idAttr = ' id="' + esc(e.id) + '"';
+    var body = '<div class="pr' + (e.d ? ' diff' : '') + '"' + (fo ? '' : idAttr) + '><div class="prh"><span class="nm">' + esc(e.img) + '</span>' + tag + '</div>' +
       (e.desc.length ? '<div class="reason">' + vis(e.desc.join('\n')) + '</div>' : '') +
       (e.descGeo ? '<div class="reason">新分支的說明　' + vis(e.descGeo.join('\n')) + '</div>' : '') +
       whyHtml(e, false) + '<div class="pair">' + col('main') + col('geo') + '</div>' + txtPair((PTX[key] || {})[e.id], e.d) + '</div>';
+    return fo ? foldHtml(e.id, idAttr, e.img, e, body) : body;
   }
   function exHasDiff(p, ex) {
     if (ex.gray) return false;
@@ -638,8 +686,7 @@ window.VW_SYNC_CORE = (function () {
     var vis2 = pages.filter(pageShown), pi = vis2.indexOf(p), prev = vis2[pi - 1], next = vis2[pi + 1];
     h.push('<div class="pager">' + (prev ? '<a href="#p=' + encodeURIComponent(prev.key) + '">‹ ' + esc(prev.name) + '</a>' : '<span></span>') + (next ? '<a class="next" href="#p=' + encodeURIComponent(next.key) + '">' + esc(next.name) + ' ›</a>' : '<span></span>') + '</div>');
     $('#main').innerHTML = h.join('');
-    // 畫面字框捲到第一行上底色的地方。
-    $('#main').querySelectorAll('details[open] .txt').forEach(function (t) { var f = t.querySelector('.m, .g'); if (f) t.scrollTop = Math.max(0, f.offsetTop - t.offsetTop - 24); });
+    scrollTxt($('#main'));
     if (!IMG[key]) loadBundle(key, function () { if (location.hash.indexOf('#p=' + encodeURIComponent(key)) === 0) { var y = window.scrollY; renderPage(key); if (pendingA) goAnchor(); else window.scrollTo(0, y); } });
   }
   var compState = { type: '', status: '', onlyNo: false };
@@ -716,6 +763,7 @@ window.VW_SYNC_CORE = (function () {
       var m = marks[c.id]; if (!m || (!m.s && !m.n)) return;
       L.push((m.s === 'ok' ? '✓ 驗過' : m.s === 'bad' ? '✗ 有問題' : '・備註') + '｜元件｜' + c.pageName + '｜' + c.name + (m.n ? '｜' + m.n : ''));
     });
+    causeNames().forEach(function (n) { if (causeSeen(n)) L.push('✓ 看過的原因｜' + n + '（' + causeSteps(n) + ' 步）'); });
     if (L.length === 1) L.push('（還沒有打勾）');
     return L.join('\n');
   }
@@ -724,7 +772,8 @@ window.VW_SYNC_CORE = (function () {
     var nOk = 0, nBad = 0, total = 0;
     pages.forEach(function (p) { p.examples.forEach(function (ex) { total++; var m = marks[ex.id]; if (m && m.s === 'ok') nOk++; if (m && m.s === 'bad') nBad++; }); });
     var cOk = 0, cBad = 0; comps.forEach(function (c) { var m = marks[c.id]; if (m && m.s === 'ok') cOk++; if (m && m.s === 'bad') cBad++; });
-    $('#main').innerHTML = '<h1>我的打勾與匯出</h1><p>共 ' + total + ' 個例子：驗過 ' + nOk + '、有問題 ' + nBad + '。' + (comps.length ? '元件 ' + comps.length + ' 個：驗過 ' + cOk + '、有問題 ' + cBad + '。' : '') + '</p>' +
+    $('#main').innerHTML = '<h1>我的打勾與匯出</h1><p>共 ' + total + ' 個例子：驗過 ' + nOk + '、有問題 ' + nBad + '。' + (comps.length ? '元件 ' + comps.length + ' 個：驗過 ' + cOk + '、有問題 ' + cBad + '。' : '') +
+      (causeList().length ? '兩邊不一樣的原因 ' + causeList().length + ' 種：看過 ' + causeList().filter(function (c) { return causeSeen(c.name); }).length + ' 種。' : '') + '</p>' +
       '<textarea class="export" id="exp" readonly>' + esc(exportText()) + '</textarea><div class="ctl"><button class="btn pri" id="cp">複製這段文字</button><span class="muted" id="cpmsg"></span></div>' +
       '<h2>跨裝置同步</h2><p>打勾存在這台裝置的瀏覽器裡，也存在網站倉庫的 marks 分支（marks.json）；每台裝置開網頁都會讀那一份。要從這台寫上去，貼一個 GitHub 細分權杖：倉庫只選 Droideight/realestElection-verify 這一個，權限開「內容」讀寫。權杖只存在這台裝置的瀏覽器裡。</p>' +
       '<div class="ctl"><input type="password" id="tok" autocomplete="off" placeholder="' + (token() ? '這台已存一組權杖' : '貼上權杖') + '"><button class="btn pri" id="tokSave">儲存在這台裝置</button><button class="btn" id="tokClr">清掉</button><span class="muted" id="tokMsg"></span></div>';
@@ -751,7 +800,7 @@ window.VW_SYNC_CORE = (function () {
     var nEx = 0; pages.forEach(function (p) { nEx += p.examples.length; });
     var cnt = { same: 0, diff: 0, none: 0, upd: 0 }, nr = 0;
     pages.forEach(function (p) { rerunRows(p).forEach(function (x) { cnt[rkind(x)]++; nr++; }); });
-    var h = ['<h1>操作驗證手冊</h1><p>每一頁至少一個例子，寫明用哪一包、一步一步按什麼、最後看到哪個數、為什麼是對的。</p><p class="muted">' + pages.length + ' 頁、' + nEx + ' 個例子。</p>'];
+    var h = ['<h1>操作驗證手冊</h1>' + (D.paired ? unjudgedHtml() : '') + '<p>每一頁至少一個例子，寫明用哪一包、一步一步按什麼、最後看到哪個數、為什麼是對的。</p><p class="muted">' + pages.length + ' 頁、' + nEx + ' 個例子。</p>'];
     if (D.paired) {
       var nS = 0, nD = 0, nG = 0;
       pages.forEach(function (p) { nG += p.nGray || 0; nD += p.nDiff || 0; for (var r in (p.pairs || {})) if (!p.pairs[r].gr) nS++; (p.shots || []).forEach(function (g) { nS += g.steps.length; }); });
@@ -784,27 +833,54 @@ window.VW_SYNC_CORE = (function () {
     $('#main').innerHTML = h.join('');
     $('#main').querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { homeFilter = b.getAttribute('data-f'); renderHome(); }; });
   }
-  // 兩邊不一樣的原因：一群一列，列出這一群的每一步（連到那一頁那一張圖）。
+  // 首頁最上面：還沒有人判過原因的步，照頁列，點了跳到那一步。
+  function unjudgedHtml() {
+    var n = 0, o = [];
+    pages.forEach(function (p) {
+      var u = unjudged(p); if (!u.length) return;
+      n += u.length;
+      var k = 'unj|' + p.key, kind = p.key.indexOf('~補') > 0 ? '（補做）' : p.key.indexOf('~真機') > 0 ? '（真機）' : '';
+      o.push('<details class="unj" data-open="' + esc(k) + '"' + (opened[k] ? ' open' : '') + '><summary><b>' + esc(p.name + kind) + '</b>　' + u.length + ' 步</summary>' +
+        u.map(function (x) { return '<a href="' + hrefP(p.key, x.a) + '">' + esc(x.label) + '</a>'; }).join('') + '</details>');
+    });
+    return '<h2 id="unjudged">還沒有人判過原因的（' + n + ' 步）</h2>' + (n ? '<p class="muted">兩邊不一樣、還沒對裁決的步，照頁列出；點頁名展開，點一步直接跳到那一張圖。</p>' + o.join('') : '<p class="muted">沒有，每一步都有原因。</p>');
+  }
+  // 大表列出的原因；沒有判定也沒有步的那一列（分群時留的空列）不列。
+  function causeList() { return (D.causes || []).filter(function (c) { return c.verdict || c.steps.length; }); }
+  function causeNames() { var o = []; causeList().forEach(function (c) { if (o.indexOf(c.name) < 0) o.push(c.name); }); return o; }
+  function causeSteps(name) { var n = 0; causeList().forEach(function (c) { if (c.name === name) n += c.steps.length; }); return n; }
+  // 兩邊不一樣的原因：一種一列；「看依據」與步數各展開下面一列，只有位置不同的合成一行。
   function causesHtml() {
     var UNM = function (v) { return String(v || '').indexOf('對不到') === 0; };
-    var cs = D.causes.slice().sort(function (a, b) { return (UNM(b.verdict) - UNM(a.verdict)) || (b.steps.length - a.steps.length); });
+    var all = causeList();
+    var cs = all.slice().sort(function (a, b) { return (UNM(b.verdict) - UNM(a.verdict)) || (b.steps.length - a.steps.length); });
     var cnt = {}, order = [];
-    D.causes.forEach(function (c) { if (!cnt[c.verdict]) { cnt[c.verdict] = [0, 0]; order.push(c.verdict); } cnt[c.verdict][0]++; cnt[c.verdict][1] += c.steps.length; });
-    var nUnm = 0; pages.forEach(function (p) {
-      for (var r in (p.pairs || {})) { var e = p.pairs[r]; if (e.d && !e.gr && !(e.c || []).length) nUnm++; }
-      (p.shots || []).forEach(function (g) { g.steps.forEach(function (e) { if (e.d && !(e.c || []).length) nUnm++; }); });
-    });
-    return '<h2 id="causes">兩邊不一樣的原因（' + D.causes.length + ' 群）</h2><p>' +
-      order.map(function (k) { return esc(k) + ' ' + cnt[k][0] + ' 群 ' + cnt[k][1] + ' 步'; }).join('，') +
-      '。一步有兩種原因時兩群都算；還沒對裁決的 ' + nUnm + ' 步不在這張表裡。</p>' +
-      '<div class="tbl"><table class="cause"><tr><th>群</th><th>步數</th><th>判定</th><th>裁決</th><th>白話說明</th><th>根據</th></tr>' +
-      cs.map(function (c) {
-        return '<tr class="' + (UNM(c.verdict) ? 'unm' : '') + '"><td>' + esc(c.name) + '<details><summary>每一步</summary>' +
-          c.steps.map(function (x) { return '<a href="' + hrefP(x.key, x.a) + '">' + esc(x.name) + '　' + esc(x.img) + '</a>'; }).join('') +
-          '</details></td><td class="n">' + c.steps.length + '</td><td class="v">' + esc(c.verdict) + '</td>' +
-          '<td>' + (c.rule ? '<b>' + esc(c.rule) + '</b>　' + esc(c.quote) : '') + '</td><td>' + esc(c.what) + '</td><td>' + esc(c.basis) +
-          ((c.extra || []).length ? '<details><summary>補拍的 ' + c.extra.length + ' 張圖</summary>' + c.extra.map(function (x) { return '<div class="code">' + esc(x.name) + '</div><img src="' + x.src + '" style="max-width:260px;display:block" title="' + esc(x.text) + '">'; }).join('') + '</details>' : '') + '</td></tr>';
-      }).join('') + '</table></div>';
+    all.forEach(function (c) { var v = verdictText(c.verdict) || '還沒寫判定'; if (!cnt[v]) { cnt[v] = [0, 0]; order.push(v); } cnt[v][0]++; cnt[v][1] += c.steps.length; });
+    var nUnm = 0; pages.forEach(function (p) { nUnm += unjudged(p).length; });
+    function more(k, label) { return '<button class="lk" data-more="' + esc(k) + '" aria-expanded="' + !!opened[k] + '">' + label + '</button>'; }
+    function moreRow(k, body, under) { return '<tr class="more" data-row="' + esc(k) + '"' + (under ? ' data-under="' + under + '"' : '') + (opened[k] && (!under || opened[under]) ? '' : ' hidden') + '><td colspan="7">' + body + '</td></tr>'; }
+    function fv(k, v) { return v ? '<div class="f"><div class="k">' + k + '</div><div class="v">' + esc(v) + '</div></div>' : ''; }
+    function row(c, under) {
+      var i = D.causes.indexOf(c), kb = 'cb' + i, ks = 'cs' + i, seen = causeSeen(c.name);
+      var extra = (c.extra || []).length ? '<details><summary>補拍的 ' + c.extra.length + ' 張圖</summary>' + c.extra.map(function (x) { return '<div class="code">' + esc(x.name) + '</div><img src="' + x.src + '" style="max-width:260px;display:block" title="' + esc(x.text) + '">'; }).join('') + '</details>' : '';
+      var basis = (c.short ? fv('完整說明', c.what) : '') + fv('根據', c.basis) + extra;
+      return '<tr data-cause="' + i + '" class="' + (UNM(c.verdict) ? 'unm' : '') + (seen ? ' seen' : '') + '"' + (under ? ' data-under="' + under + '"' + (opened[under] ? '' : ' hidden') : '') + '>' +
+        '<td><button class="czk' + (seen ? ' on' : '') + '" data-c="' + i + '" aria-pressed="' + seen + '">' + (seen ? '✓ ' : '') + '這種我看過了</button></td>' +
+        '<td>' + esc(c.name) + '</td><td class="n">' + (c.steps.length ? more(ks, c.steps.length + ' 步') : '0 步') + '</td><td>' + esc(verdictText(c.verdict)) + '</td>' +
+        '<td>' + esc(c.short || c.what) + (basis ? '<div>' + more(kb, '看依據') + '</div>' : '') + '</td><td>' + esc(c.eg) + '</td>' +
+        '<td>' + esc(c.quote) + (c.rule ? '<span class="ruleno">' + esc(c.rule) + '</span>' : '') + '</td></tr>' +
+        (basis ? moreRow(kb, basis, under) : '') +
+        (c.steps.length ? moreRow(ks, c.steps.map(function (x) { return '<a href="' + hrefP(x.key, x.a) + '">' + esc(x.name) + '　' + esc(x.img) + '</a>'; }).join(''), under) : '');
+    }
+    var pos = cs.filter(function (c) { return c.pos; }), uniq = {};
+    pos.forEach(function (c) { c.steps.forEach(function (x) { uniq[x.key + '|' + x.a] = 1; }); });
+    return '<h2 id="causes">兩邊不一樣的原因（' + all.length + ' 種）</h2><p>' +
+      order.map(function (k) { return esc(k) + ' ' + cnt[k][0] + ' 種 ' + cnt[k][1] + ' 步'; }).join('；') +
+      '。一步有兩種原因時兩種都算；還沒對裁決的 ' + nUnm + ' 步不在這張表裡，列在首頁最上面。</p>' +
+      '<div class="tbl"><table class="cause"><tr><th style="width:70px">看過了嗎</th><th style="width:17%">原因</th><th style="width:54px">步數</th><th style="width:72px">判定</th><th>哪裡不一樣</th><th style="width:17%">例子</th><th style="width:18%">裁決那天的原話</th></tr>' +
+      cs.filter(function (c) { return !c.pos; }).map(function (c) { return row(c, ''); }).join('') +
+      (pos.length ? '<tr class="posrow"><td colspan="7">' + more('pos', '只有位置不同、字和數字一樣：' + pos.length + ' 種、共 ' + Object.keys(uniq).length + ' 步') + '</td></tr>' + pos.map(function (c) { return row(c, 'pos'); }).join('') : '') +
+      '</table></div>';
   }
   // ── 搜尋 ──
   function snippet(text, q) {
@@ -856,7 +932,11 @@ window.VW_SYNC_CORE = (function () {
   var pendingA = null;
   // 跳到例子或元件卡；圖載入後版面會變長，載入完再跳一次（見 renderPage 的 loadBundle）。
   function goAnchor() {
-    var el = document.getElementById(pendingA); if (!el) return;
+    var el = document.getElementById(pendingA);
+    // 那一步被「依包」或「只看兩邊不一樣的」篩掉了：清掉篩選再畫一次，才跳得到。
+    if (!el && (F.pack || F.diff)) { F = { diff: false, pack: '' }; $('#fDiff').checked = false; $('#fPack').value = ''; saveF(); renderPage(lbKey); el = document.getElementById(pendingA); }
+    if (!el) return;
+    if (el.matches('details.fold')) { el.open = true; opened[el.getAttribute('data-open')] = true; }
     var y = el.getBoundingClientRect().top + window.scrollY - 8;
     window.scrollTo(0, y);
     el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600);
@@ -881,9 +961,34 @@ window.VW_SYNC_CORE = (function () {
     }
     var xd = e.target.closest('.xdel');
     if (xd) { var row = xd.parentNode; setMark(row.getAttribute('data-x'), { d: 1 }); row.parentNode.removeChild(row); renderToc(lbKey); return; }
+    var ck = e.target.closest('.czk');
+    if (ck) {
+      var cn = D.causes[+ck.getAttribute('data-c')].name, on = !causeSeen(cn);
+      setMark(causeMarkId(cn), { s: on ? 'ok' : '' });
+      $('#main').querySelectorAll('.czk').forEach(function (x) {
+        if (D.causes[+x.getAttribute('data-c')].name !== cn) return;
+        x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = (on ? '✓ ' : '') + '這種我看過了';
+        x.closest('tr').classList.toggle('seen', on);
+      });
+      renderToc(''); return;
+    }
+    var mb = e.target.closest('[data-more]');
+    if (mb) {
+      var mk = mb.getAttribute('data-more'); opened[mk] = !opened[mk]; mb.setAttribute('aria-expanded', opened[mk]);
+      $('#main').querySelectorAll('tr[data-row], tr[data-under]').forEach(function (r) {
+        var rk = r.getAttribute('data-row'), un = r.getAttribute('data-under');
+        r.hidden = !((!rk || opened[rk]) && (!un || opened[un]));
+      });
+      return;
+    }
     var t = e.target.closest('.thumb');
     if (t) { openLb(+t.getAttribute('data-i')); }
   });
+  // 收起來的步、首頁各頁的清單：開關記下來（toggle 不往上冒，用捕捉）。
+  $('#main').addEventListener('toggle', function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-open'); if (!k) return;
+    opened[k] = e.target.open; if (e.target.open) scrollTxt(e.target);
+  }, true);
   $('#main').addEventListener('change', function (e) {
     if (e.target.matches('.check input')) {
       var id = e.target.parentNode.getAttribute('data-id'); var m = marks[id] || {}; m.n = e.target.value.trim(); setMark(id, m);
