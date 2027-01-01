@@ -168,6 +168,11 @@ table.cause .f { margin: 4px 0; }
 .lk { border: none; background: none; padding: 0; color: var(--link); text-decoration: underline; cursor: pointer; font-size: 13px; text-align: left; }
 .czk { border: 1px solid #999; background: #f0f0f0; border-radius: 2px; padding: 2px 6px; min-height: 32px; width: 100%; font-size: 12.5px; line-height: 1.35; cursor: pointer; }
 .czk.on { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: bold; border-style: inset; }
+.when { font-size: 12.5px; color: var(--ink3); }
+.when b { display: inline-block; background: var(--warn-bg); color: var(--warn); border: 1px solid #c9b46a; padding: 0 6px; }
+.when:empty { display: none; }
+td .when { display: block; margin-top: 3px; font-size: 11.5px; line-height: 1.35; }
+#toc a small.chg { background: var(--warn-bg); color: var(--warn); border: 1px solid #c9b46a; padding: 0 4px; }
 details.fold { margin-top: 8px; }
 details.fold > summary { cursor: pointer; font-size: 13px; color: #777; background: #f4f4f4; border: 1px solid #d0d0d0; padding: 3px 8px; word-break: normal; overflow-wrap: anywhere; }
 details.unj { border: 1px solid var(--line); padding: 0 10px; margin: 4px 0; }
@@ -218,7 +223,7 @@ table.cause tr.more a { display: block; font-size: 12px; }
 <script>
 /*SYNC-BEGIN*/
 // 打勾跨裝置同步（R4226）：存在網站倉庫另一條分支上的一個檔，主線與新分支兩份網站分兩個鍵。
-// 每一筆帶改的時間 t，合併時同一筆取新的；刪掉的那一列留一筆「刪了」（d）也帶時間，別台才不會加回來。
+// 每一筆整筆搬（打勾的時刻、當時的網站與程式版本、指紋都跟著走）。每一筆帶改的時間 t，合併時同一筆取新的；刪掉的那一列留一筆「刪了」（d）也帶時間，別台才不會加回來。
 window.VW_SYNC_CORE = (function () {
   function merge(a, b) {
     var out = {}, k;
@@ -353,6 +358,35 @@ window.VW_SYNC_CORE = (function () {
   function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(marks)); } catch (e) {} }
   // 改一筆：記改的時間、存這台、排一次同步。
   function setMark(id, m) { m.t = Date.now(); marks[id] = m; saveLocal(); sync.schedule(); }
+  // ── 一顆勾是哪一版驗的（R4582） ──
+  // at＝按下去的時刻、w＝當時網站的產生時間、v＝當時兩邊的程式版本、f＝當時看到的內容的指紋。
+  // 沒有 w 的是以前打的勾：時刻用 t，不補指紋、也不算變了。
+  var prints = {};
+  // 按一顆勾：沒勾→勾；勾著→取消；勾著但內容變了→更新成現在這一版。
+  function press(id, s) {
+    var m = marks[id] || {};
+    var on = m.s !== s || changed(id);
+    m.s = on ? s : '';
+    delete m.at; delete m.w; delete m.v; delete m.f;
+    if (on) { m.at = Date.now(); m.w = D.stamp; m.v = D.revs; if (prints[id]) m.f = prints[id]; }
+    setMark(id, m);
+  }
+  // 改備註：不算重驗一次，時刻與版本照舊（以前打的勾先把它的時刻留下來）。
+  function setNote(id, n) { var m = marks[id] || {}; if (m.s && !m.at && m.t) m.at = m.t; m.n = n; setMark(id, m); }
+  function changed(id) { var m = marks[id]; return !!(m && m.s && m.f && prints[id] && m.f !== prints[id]); }
+  function when(m) {
+    var t = m.at || m.t; if (!t) return '（沒記到時間與版本）';
+    var d = new Date(t), z = function (n) { return ('0' + n).slice(-2); };
+    return '驗於 ' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + (m.w ? '' : '（沒記到版本）');
+  }
+  function whenHtml(id) {
+    var m = marks[id]; if (!m || !m.s) return '';
+    return esc(when(m)) + (changed(id) ? ' <b>驗過之後這裡又變了</b>' : '');
+  }
+  function whenText(id) {
+    var m = marks[id]; if (!m || !m.s) return '';
+    return '｜' + when(m) + (m.w ? '（當時的網站是 ' + m.w + ' 產生的）' : '') + (changed(id) ? '｜驗過之後這裡又變了' : '');
+  }
   var TOK = 'verify_web_gh_token';
   function token() { try { return localStorage.getItem(TOK) || ''; } catch (e) { return ''; } }
   function syncState(kind, text) {
@@ -378,7 +412,10 @@ window.VW_SYNC_CORE = (function () {
   // ── 索引 ──
   var pages = [], byKey = {};
   D.chapters.forEach(function (c, ci) {
-    c.pages.forEach(function (p) { p.chapter = c; p.ci = ci; pages.push(p); byKey[p.key] = p; });
+    c.pages.forEach(function (p) {
+      p.chapter = c; p.ci = ci; pages.push(p); byKey[p.key] = p;
+      prints[pageMarkId(p.key)] = p.f; p.examples.forEach(function (ex) { prints[ex.id] = ex.f; });
+    });
   });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // 畫面上不顯示劇本的內部代號（tw_legis_full「台灣立法院 2024」只印「台灣立法院 2024」）；搜尋仍讀原文。
@@ -418,7 +455,7 @@ window.VW_SYNC_CORE = (function () {
   function stClass(s) { return s === '已驗' ? 's-ok' : s === '已拿掉' ? 's-gone' : 's-no'; }
   function checkHtml(id) {
     var m = marks[id] || {};
-    return '<div class="check" data-id="' + esc(id) + '"><button class="ok' + (m.s === 'ok' ? ' on' : '') + '" data-s="ok">✓ 我驗過了</button><button class="bad' + (m.s === 'bad' ? ' on' : '') + '" data-s="bad">✗ 有問題</button><input type="text" placeholder="備註（一行）" value="' + esc(m.n || '') + '"></div>';
+    return '<div class="check" data-id="' + esc(id) + '"><button class="ok' + (m.s === 'ok' ? ' on' : '') + '" data-s="ok">✓ 我驗過了</button><button class="bad' + (m.s === 'bad' ? ' on' : '') + '" data-s="bad">✗ 有問題</button><span class="when">' + whenHtml(id) + '</span><input type="text" placeholder="備註（一行）" value="' + esc(m.n || '') + '"></div>';
   }
   function compCard(c, showPage) {
     return '<div class="card comp" id="' + c.anchor + '"><div class="ch"><b>' + esc(c.name) + '</b>' +
@@ -468,6 +505,14 @@ window.VW_SYNC_CORE = (function () {
     [pageMarkId(p.key)].concat(p.examples.map(function (ex) { return ex.id; })).concat(compsOfPage(p).map(function (c) { return c.id; })).forEach(function (id) { var m = marks[id]; if (m && m.s === 'bad') st = 'bad'; else if (m && m.s === 'ok' && st !== 'bad') st = st || 'ok'; });
     return st;
   }
+  // 這一頁驗過之後又變了的勾（整頁與例子）：[{a: 錨, label: 印的名字}]。
+  function changedOf(p) {
+    var o = changed(pageMarkId(p.key)) ? [{ a: '', label: '整頁' }] : [];
+    p.examples.forEach(function (ex, ei) { if (changed(ex.id)) o.push({ a: ex.id, label: ex.title || '例子 ' + (ei + 1) }); });
+    return o;
+  }
+  // 這一頁有沒有哪一步的原因是勾過之後又變了的（那幾步攤回來了）。
+  function causeChanged(p) { return diffSteps(p).some(function (x) { return (x.e.c || []).some(function (n) { return changed(causeMarkId(n)); }); }); }
   // 篩選：依包＝例子寫到的包或開頁走查的包；只看兩邊不一樣的＝不一樣、而且沒有灰掉的那幾張圖。
   function exShown(ex) { return !F.pack || (ex.packs || []).indexOf(F.pack) >= 0; }
   function shotShown(g) { return !F.pack || g.pack === F.pack; }
@@ -489,7 +534,7 @@ window.VW_SYNC_CORE = (function () {
         var nLive = D.paired ? liveDiff(p) : 0;
         var cls = (cur === p.key ? 'cur' : '') + (p.allGray ? ' gray' : '');
         var cnt = D.paired ? (nLive ? '<small class="dn">不一樣 ' + nLive + '</small>' : '') + (p.nGray ? '<small>封住 ' + p.nGray + ' 例</small>' : '') : '';
-        h.push('<a href="#p=' + encodeURIComponent(p.key) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + esc(p.name) + tag + cnt + (m ? '<span class="dot ' + m + '"></span>' : '') + (rerunMark(p) ? '<span class="rdot ' + rerunMark(p) + '" title="11-24 重驗"></span>' : '') + '</a>');
+        h.push('<a href="#p=' + encodeURIComponent(p.key) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + esc(p.name) + tag + (changedOf(p).length ? '<small class="chg">驗過又變了</small>' : '') + (causeChanged(p) ? '<small class="chg">原因變了</small>' : '') + cnt + (m ? '<span class="dot ' + m + '"></span>' : '') + (rerunMark(p) ? '<span class="rdot ' + rerunMark(p) + '" title="11-24 重驗"></span>' : '') + '</a>');
       });
     });
     $('#toc').innerHTML = h.join('');
@@ -514,7 +559,10 @@ window.VW_SYNC_CORE = (function () {
   function verdictText(v) { return VERDICT[v] || v || ''; }
   // ── 一種原因勾一次：勾存在 marks 裡（鍵「cz|群名」），跟「我驗過了」同一條存法與同步。
   function causeMarkId(name) { return 'cz|' + name; }
-  function causeSeen(name) { var m = marks[causeMarkId(name)]; return !!(m && m.s === 'ok'); }
+  (D.causes || []).forEach(function (c) { prints[causeMarkId(c.name)] = c.f; });
+  function causeTicked(name) { var m = marks[causeMarkId(name)]; return !!(m && m.s === 'ok'); }
+  // 勾著而且沒有變過；變了的當成沒勾，收起來的步攤回來。
+  function causeSeen(name) { return causeTicked(name) && !changed(causeMarkId(name)); }
   function causePos(name) { var c = causeBy[name]; return !!(c && c.pos); }
   // 這一步收起來：每一種原因不是勾過、就是只有位置不同。沒有原因的步不收。
   function folded(e) { var cz = e.c || []; return !!e.d && cz.length > 0 && cz.every(function (n) { return causeSeen(n) || causePos(n); }); }
@@ -750,10 +798,10 @@ window.VW_SYNC_CORE = (function () {
     pages.forEach(function (p) {
       var where = p.chapter.title + '｜' + p.name + (p.key !== p.code ? '（' + p.key.split('~')[1] + '）' : '');
       var pm = marks[pageMarkId(p.key)];
-      if (pm && (pm.s || pm.n)) L.push(tag(pm) + '｜' + where + '｜整頁' + (pm.n ? '｜' + pm.n : ''));
+      if (pm && (pm.s || pm.n)) L.push(tag(pm) + '｜' + where + '｜整頁' + (pm.n ? '｜' + pm.n : '') + whenText(pageMarkId(p.key)));
       p.examples.forEach(function (ex, ei) {
         var m = marks[ex.id]; if (!m || (!m.s && !m.n)) return;
-        L.push(tag(m) + '｜' + where + (p.examples.length > 1 ? '｜' + (ex.title || ('例子 ' + (ei + 1))) : '') + (m.n ? '｜' + m.n : ''));
+        L.push(tag(m) + '｜' + where + (p.examples.length > 1 ? '｜' + (ex.title || ('例子 ' + (ei + 1))) : '') + (m.n ? '｜' + m.n : '') + whenText(ex.id));
       });
       extrasOf(p.key).forEach(function (x) {
         if (x.m.name || x.m.issue) L.push('✗ 表上沒提到的｜' + where + '｜' + (x.m.name || '（沒寫名字）') + (x.m.issue ? '｜' + x.m.issue : ''));
@@ -761,9 +809,9 @@ window.VW_SYNC_CORE = (function () {
     });
     comps.forEach(function (c) {
       var m = marks[c.id]; if (!m || (!m.s && !m.n)) return;
-      L.push((m.s === 'ok' ? '✓ 驗過' : m.s === 'bad' ? '✗ 有問題' : '・備註') + '｜元件｜' + c.pageName + '｜' + c.name + (m.n ? '｜' + m.n : ''));
+      L.push((m.s === 'ok' ? '✓ 驗過' : m.s === 'bad' ? '✗ 有問題' : '・備註') + '｜元件｜' + c.pageName + '｜' + c.name + (m.n ? '｜' + m.n : '') + whenText(c.id));
     });
-    causeNames().forEach(function (n) { if (causeSeen(n)) L.push('✓ 看過的原因｜' + n + '（' + causeSteps(n) + ' 步）'); });
+    causeNames().forEach(function (n) { if (causeTicked(n)) L.push('✓ 看過的原因｜' + n + '（' + causeSteps(n) + ' 步）' + whenText(causeMarkId(n))); });
     if (L.length === 1) L.push('（還沒有打勾）');
     return L.join('\n');
   }
@@ -773,7 +821,7 @@ window.VW_SYNC_CORE = (function () {
     pages.forEach(function (p) { p.examples.forEach(function (ex) { total++; var m = marks[ex.id]; if (m && m.s === 'ok') nOk++; if (m && m.s === 'bad') nBad++; }); });
     var cOk = 0, cBad = 0; comps.forEach(function (c) { var m = marks[c.id]; if (m && m.s === 'ok') cOk++; if (m && m.s === 'bad') cBad++; });
     $('#main').innerHTML = '<h1>我的打勾與匯出</h1><p>共 ' + total + ' 個例子：驗過 ' + nOk + '、有問題 ' + nBad + '。' + (comps.length ? '元件 ' + comps.length + ' 個：驗過 ' + cOk + '、有問題 ' + cBad + '。' : '') +
-      (causeList().length ? '兩邊不一樣的原因 ' + causeList().length + ' 種：看過 ' + causeList().filter(function (c) { return causeSeen(c.name); }).length + ' 種。' : '') + '</p>' +
+      (causeList().length ? '兩邊不一樣的原因 ' + causeList().length + ' 種：看過 ' + causeList().filter(function (c) { return causeTicked(c.name); }).length + ' 種。' : '') + '</p>' + changedHtml() +
       '<textarea class="export" id="exp" readonly>' + esc(exportText()) + '</textarea><div class="ctl"><button class="btn pri" id="cp">複製這段文字</button><span class="muted" id="cpmsg"></span></div>' +
       '<h2>跨裝置同步</h2><p>打勾存在這台裝置的瀏覽器裡，也存在網站倉庫的 marks 分支（marks.json）；每台裝置開網頁都會讀那一份。要從這台寫上去，貼一個 GitHub 細分權杖：倉庫只選 Droideight/realestElection-verify 這一個，權限開「內容」讀寫。權杖只存在這台裝置的瀏覽器裡。</p>' +
       '<div class="ctl"><input type="password" id="tok" autocomplete="off" placeholder="' + (token() ? '這台已存一組權杖' : '貼上權杖') + '"><button class="btn pri" id="tokSave">儲存在這台裝置</button><button class="btn" id="tokClr">清掉</button><span class="muted" id="tokMsg"></span></div>';
@@ -800,7 +848,7 @@ window.VW_SYNC_CORE = (function () {
     var nEx = 0; pages.forEach(function (p) { nEx += p.examples.length; });
     var cnt = { same: 0, diff: 0, none: 0, upd: 0 }, nr = 0;
     pages.forEach(function (p) { rerunRows(p).forEach(function (x) { cnt[rkind(x)]++; nr++; }); });
-    var h = ['<h1>操作驗證手冊</h1>' + (D.paired ? unjudgedHtml() : '') + '<p>每一頁至少一個例子，寫明用哪一包、一步一步按什麼、最後看到哪個數、為什麼是對的。</p><p class="muted">' + pages.length + ' 頁、' + nEx + ' 個例子。</p>'];
+    var h = ['<h1>操作驗證手冊</h1>' + changedHtml() + (D.paired ? unjudgedHtml() : '') + '<p>每一頁至少一個例子，寫明用哪一包、一步一步按什麼、最後看到哪個數、為什麼是對的。</p><p class="muted">' + pages.length + ' 頁、' + nEx + ' 個例子。</p>'];
     if (D.paired) {
       var nS = 0, nD = 0, nG = 0;
       pages.forEach(function (p) { nG += p.nGray || 0; nD += p.nDiff || 0; for (var r in (p.pairs || {})) if (!p.pairs[r].gr) nS++; (p.shots || []).forEach(function (g) { nS += g.steps.length; }); });
@@ -833,6 +881,26 @@ window.VW_SYNC_CORE = (function () {
     $('#main').innerHTML = h.join('');
     $('#main').querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { homeFilter = b.getAttribute('data-f'); renderHome(); }; });
   }
+  // 「驗過之後又變了」那一行：點了列出是哪幾個，再點跳過去。
+  function changedHtml() {
+    var nE = 0, nP = 0, o = [], k = 'chg';
+    pages.forEach(function (p) {
+      changedOf(p).forEach(function (x) { if (x.a) nE++; else nP++; o.push('<a href="' + hrefP(p.key, x.a) + '">' + esc(p.name) + '　' + esc(x.label) + '</a>'); });
+    });
+    var cz = causeNames().filter(function (n) { return changed(causeMarkId(n)); });
+    cz.forEach(function (n) { o.push('<a href="#causes" data-goc="' + D.causes.indexOf(causeList().filter(function (c) { return c.name === n; })[0]) + '">原因　' + esc(n) + '</a>'); });
+    var line = '<b>驗過之後又變了</b>：' + nE + ' 個例子、' + cz.length + ' 種原因' + (nP ? '、整頁的勾 ' + nP + ' 個' : '');
+    return '<div id="chgbox">' + (o.length ? '<details class="unj" data-open="' + k + '"' + (opened[k] ? ' open' : '') + '><summary>' + line + '</summary>' + o.join('') + '</details>' : '<p class="muted">' + line + '</p>') + '</div>';
+  }
+  // 跳到大表的那一種原因（收在「只有位置不同」裡的先展開）。
+  function goCause(i) {
+    if (D.causes[i].pos) opened.pos = true;
+    if (location.hash !== '#causes') history.pushState(null, '', '#causes');
+    renderHome();
+    var el = $('#main tr[data-cause="' + i + '"]'); if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1600);
+  }
   // 首頁最上面：還沒有人判過原因的步，照頁列，點了跳到那一步。
   function unjudgedHtml() {
     var n = 0, o = [];
@@ -861,11 +929,11 @@ window.VW_SYNC_CORE = (function () {
     function moreRow(k, body, under) { return '<tr class="more" data-row="' + esc(k) + '"' + (under ? ' data-under="' + under + '"' : '') + (opened[k] && (!under || opened[under]) ? '' : ' hidden') + '><td colspan="7">' + body + '</td></tr>'; }
     function fv(k, v) { return v ? '<div class="f"><div class="k">' + k + '</div><div class="v">' + esc(v) + '</div></div>' : ''; }
     function row(c, under) {
-      var i = D.causes.indexOf(c), kb = 'cb' + i, ks = 'cs' + i, seen = causeSeen(c.name);
+      var i = D.causes.indexOf(c), kb = 'cb' + i, ks = 'cs' + i, seen = causeSeen(c.name), tick = causeTicked(c.name);
       var extra = (c.extra || []).length ? '<details><summary>補拍的 ' + c.extra.length + ' 張圖</summary>' + c.extra.map(function (x) { return '<div class="code">' + esc(x.name) + '</div><img src="' + x.src + '" style="max-width:260px;display:block" title="' + esc(x.text) + '">'; }).join('') + '</details>' : '';
       var basis = (c.short ? fv('完整說明', c.what) : '') + fv('根據', c.basis) + extra;
       return '<tr data-cause="' + i + '" class="' + (UNM(c.verdict) ? 'unm' : '') + (seen ? ' seen' : '') + '"' + (under ? ' data-under="' + under + '"' + (opened[under] ? '' : ' hidden') : '') + '>' +
-        '<td><button class="czk' + (seen ? ' on' : '') + '" data-c="' + i + '" aria-pressed="' + seen + '">' + (seen ? '✓ ' : '') + '這種我看過了</button></td>' +
+        '<td><button class="czk' + (tick ? ' on' : '') + '" data-c="' + i + '" aria-pressed="' + tick + '">' + (tick ? '✓ ' : '') + '這種我看過了</button><span class="when">' + whenHtml(causeMarkId(c.name)) + '</span></td>' +
         '<td>' + esc(c.name) + '</td><td class="n">' + (c.steps.length ? more(ks, c.steps.length + ' 步') : '0 步') + '</td><td>' + esc(verdictText(c.verdict)) + '</td>' +
         '<td>' + esc(c.short || c.what) + (basis ? '<div>' + more(kb, '看依據') + '</div>' : '') + '</td><td>' + esc(c.eg) + '</td>' +
         '<td>' + esc(c.quote) + (c.rule ? '<span class="ruleno">' + esc(c.rule) + '</span>' : '') + '</td></tr>' +
@@ -949,8 +1017,9 @@ window.VW_SYNC_CORE = (function () {
     var b = e.target.closest('.check button');
     if (b) {
       var box = b.parentNode, id = box.getAttribute('data-id'), s = b.getAttribute('data-s');
-      var m = marks[id] || {}; m.s = m.s === s ? '' : s; setMark(id, m);
-      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-s') === m.s); });
+      press(id, s);
+      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-s') === marks[id].s); });
+      box.querySelector('.when').innerHTML = whenHtml(id);
       renderToc(lbKey); return;
     }
     if (e.target.id === 'xadd') {
@@ -963,15 +1032,19 @@ window.VW_SYNC_CORE = (function () {
     if (xd) { var row = xd.parentNode; setMark(row.getAttribute('data-x'), { d: 1 }); row.parentNode.removeChild(row); renderToc(lbKey); return; }
     var ck = e.target.closest('.czk');
     if (ck) {
-      var cn = D.causes[+ck.getAttribute('data-c')].name, on = !causeSeen(cn);
-      setMark(causeMarkId(cn), { s: on ? 'ok' : '' });
+      var cn = D.causes[+ck.getAttribute('data-c')].name, on, y0 = ck.getBoundingClientRect().top;
+      press(causeMarkId(cn), 'ok'); on = causeTicked(cn);
       $('#main').querySelectorAll('.czk').forEach(function (x) {
         if (D.causes[+x.getAttribute('data-c')].name !== cn) return;
         x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = (on ? '✓ ' : '') + '這種我看過了';
         x.closest('tr').classList.toggle('seen', on);
+        x.parentNode.querySelector('.when').innerHTML = whenHtml(causeMarkId(cn));
       });
+      var cb = $('#chgbox'); if (cb) { cb.outerHTML = changedHtml(); window.scrollBy(0, ck.getBoundingClientRect().top - y0); }
       renderToc(''); return;
     }
+    var gc = e.target.closest('[data-goc]');
+    if (gc) { e.preventDefault(); goCause(+gc.getAttribute('data-goc')); return; }
     var mb = e.target.closest('[data-more]');
     if (mb) {
       var mk = mb.getAttribute('data-more'); opened[mk] = !opened[mk]; mb.setAttribute('aria-expanded', opened[mk]);
@@ -991,7 +1064,7 @@ window.VW_SYNC_CORE = (function () {
   }, true);
   $('#main').addEventListener('change', function (e) {
     if (e.target.matches('.check input')) {
-      var id = e.target.parentNode.getAttribute('data-id'); var m = marks[id] || {}; m.n = e.target.value.trim(); setMark(id, m);
+      var id = e.target.parentNode.getAttribute('data-id'); setNote(id, e.target.value.trim());
     }
     var xr = e.target.closest('.xrow');
     if (xr) {
