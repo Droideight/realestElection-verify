@@ -362,6 +362,8 @@ window.VW_SYNC_CORE = (function () {
   // at＝按下去的時刻、w＝當時網站的產生時間、v＝當時兩邊的程式版本、f＝當時看到的內容的指紋。
   // 沒有 w 的是以前打的勾：時刻用 t，不補指紋、也不算變了。
   var prints = {};
+  // 元件 → 驗到它的那幾個例子（例子打了勾，逐元件表那一列跟著算驗過，R4583）。
+  var compExs = {};
   // 按一顆勾：沒勾→勾；勾著→取消；勾著但內容變了→更新成現在這一版。
   function press(id, s) {
     var m = marks[id] || {};
@@ -383,6 +385,18 @@ window.VW_SYNC_CORE = (function () {
     var m = marks[id]; if (!m || !m.s) return '';
     return esc(when(m)) + (changed(id) ? ' <b>驗過之後這裡又變了</b>' : '');
   }
+  // 元件自己沒按過、驗到它的每一個例子都勾了「我驗過了」而且之後沒變＝跟著算驗過；回最晚那一顆勾。
+  function follow(id) {
+    var own = marks[id]; if (own && own.s) return null;
+    var xs = compExs[id]; if (!xs || !xs.length) return null;
+    var last = null;
+    for (var i = 0; i < xs.length; i++) {
+      var m = marks[xs[i]]; if (!m || m.s !== 'ok' || changed(xs[i])) return null;
+      if (!last || (m.at || m.t || 0) > (last.at || last.t || 0)) last = m;
+    }
+    return last;
+  }
+  function whenOf(id) { var f = follow(id); return f ? esc('跟著例子驗過了（' + when(f) + '）') : whenHtml(id); }
   function whenText(id) {
     var m = marks[id]; if (!m || !m.s) return '';
     return '｜' + when(m) + (m.w ? '（當時的網站是 ' + m.w + ' 產生的）' : '') + (changed(id) ? '｜驗過之後這裡又變了' : '');
@@ -414,7 +428,7 @@ window.VW_SYNC_CORE = (function () {
   D.chapters.forEach(function (c, ci) {
     c.pages.forEach(function (p) {
       p.chapter = c; p.ci = ci; pages.push(p); byKey[p.key] = p;
-      prints[pageMarkId(p.key)] = p.f; p.examples.forEach(function (ex) { prints[ex.id] = ex.f; });
+      prints[pageMarkId(p.key)] = p.f; p.examples.forEach(function (ex) { prints[ex.id] = ex.f; (ex.comps || []).forEach(function (c) { (compExs[c] = compExs[c] || []).push(ex.id); }); });
     });
   });
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -455,7 +469,7 @@ window.VW_SYNC_CORE = (function () {
   function stClass(s) { return s === '已驗' ? 's-ok' : s === '已拿掉' ? 's-gone' : 's-no'; }
   function checkHtml(id) {
     var m = marks[id] || {};
-    return '<div class="check" data-id="' + esc(id) + '"><button class="ok' + (m.s === 'ok' ? ' on' : '') + '" data-s="ok">✓ 我驗過了</button><button class="bad' + (m.s === 'bad' ? ' on' : '') + '" data-s="bad">✗ 有問題</button><span class="when">' + whenHtml(id) + '</span><input type="text" placeholder="備註（一行）" value="' + esc(m.n || '') + '"></div>';
+    return '<div class="check" data-id="' + esc(id) + '"><button class="ok' + (m.s === 'ok' || follow(id) ? ' on' : '') + '" data-s="ok">✓ 我驗過了</button><button class="bad' + (m.s === 'bad' ? ' on' : '') + '" data-s="bad">✗ 有問題</button><span class="when">' + whenOf(id) + '</span><input type="text" placeholder="備註（一行）" value="' + esc(m.n || '') + '"></div>';
   }
   function compCard(c, showPage) {
     return '<div class="card comp" id="' + c.anchor + '"><div class="ch"><b>' + esc(c.name) + '</b>' +
@@ -752,7 +766,7 @@ window.VW_SYNC_CORE = (function () {
       return true;
     });
     var btn = function (k, v, label) { var on = k === 'onlyNo' ? compState.onlyNo : compState[k] === v; return '<button class="btn' + (on ? ' pri' : '') + '" data-ck="' + k + '" data-cv="' + esc(v) + '">' + esc(label) + '</button>'; };
-    var h = ['<h1>逐元件表</h1><p>共 ' + comps.length + ' 個元件：已驗 ' + nOk + '、還沒有例子 ' + nNo + '。</p>',
+    var h = ['<h1>逐元件表</h1><p>共 ' + comps.length + ' 個元件：已驗 ' + nOk + '、還沒有例子 ' + nNo + '。例子打了「我驗過了」，它驗到的元件在這張表跟著算驗過，不用再按；現在跟著算的有 ' + comps.filter(function (c) { return follow(c.id); }).length + ' 個。</p>',
       '<div class="muted">類型</div><div class="ctl">' + types.map(function (t) { return btn('type', t, t); }).join('') + '</div>',
       '<div class="muted">狀態</div><div class="ctl">' + sts.map(function (t) { return btn('status', t, t); }).join('') + btn('onlyNo', '1', '只看還沒有例子的') + '</div>',
       '<p class="muted">' + (rows.length === comps.length ? '顯示全部 ' + rows.length + ' 個' : '符合 ' + rows.length + ' / ' + comps.length + ' 個') + (compState.type || compState.status || compState.onlyNo ? '　<a href="#comp" id="cClr">全部顯示</a>' : '') + '</p>'];
@@ -811,6 +825,7 @@ window.VW_SYNC_CORE = (function () {
       var m = marks[c.id]; if (!m || (!m.s && !m.n)) return;
       L.push((m.s === 'ok' ? '✓ 驗過' : m.s === 'bad' ? '✗ 有問題' : '・備註') + '｜元件｜' + c.pageName + '｜' + c.name + (m.n ? '｜' + m.n : '') + whenText(c.id));
     });
+    comps.forEach(function (c) { var f = follow(c.id); if (f) L.push('✓ 跟著例子驗過｜元件｜' + c.pageName + '｜' + c.name + '｜' + when(f)); });
     causeNames().forEach(function (n) { if (causeTicked(n)) L.push('✓ 看過的原因｜' + n + '（' + causeSteps(n) + ' 步）' + whenText(causeMarkId(n))); });
     if (L.length === 1) L.push('（還沒有打勾）');
     return L.join('\n');
@@ -1018,8 +1033,15 @@ window.VW_SYNC_CORE = (function () {
     if (b) {
       var box = b.parentNode, id = box.getAttribute('data-id'), s = b.getAttribute('data-s');
       press(id, s);
-      box.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-s') === marks[id].s); });
-      box.querySelector('.when').innerHTML = whenHtml(id);
+      box.querySelectorAll('button').forEach(function (x) { var xs = x.getAttribute('data-s'); x.classList.toggle('on', xs === marks[id].s || (xs === 'ok' && !!follow(id))); });
+      box.querySelector('.when').innerHTML = whenOf(id);
+      // 同一頁上跟著這個例子算的元件那幾列，當場跟著變。
+      $('#main').querySelectorAll('.check').forEach(function (o) {
+        var oid = o.getAttribute('data-id'); if (o === box || !compExs[oid]) return;
+        var om = marks[oid] || {};
+        o.querySelector('button.ok').classList.toggle('on', om.s === 'ok' || !!follow(oid));
+        o.querySelector('.when').innerHTML = whenOf(oid);
+      });
       renderToc(lbKey); return;
     }
     if (e.target.id === 'xadd') {
