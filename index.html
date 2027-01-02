@@ -42,6 +42,12 @@ a { color: var(--link); }
 #toc a small.dn { color: var(--bad); }
 .dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: middle; }
 .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+/* 下一版會變（電腦上的程式已經改了、手機還沒抓）：黃色小方塊，那個例子整塊變淡；點小方塊看變了什麼。 */
+.dot.nx { background: #d9a400; cursor: pointer; }
+.card.nx > *:not(.ex-title):not(.nxline) { opacity: .38; }
+.nxline { display: none; font-size: 13px; color: var(--warn); margin: 0 0 8px; }
+.nxline.on { display: block; }
+#toc a.nxall { opacity: .5; }
 #main { flex: 1; min-width: 0; padding: 14px 18px 18px; }
 @media (max-width: 899px) {
   #bar a.phone { display: inline; font-weight: bold; }
@@ -220,6 +226,7 @@ table.cause tr.more a { display: block; font-size: 12px; }
   <div id="lbimgwrap"><img id="lbimg" class="fit" alt=""></div>
 </div>
 <script src="data.js"></script>
+<script src="next.js"></script>
 <script>
 /*SYNC-BEGIN*/
 // 打勾跨裝置同步（R4226）：存在網站倉庫另一條分支上的一個檔，主線與新分支兩份網站分兩個鍵。
@@ -361,6 +368,8 @@ window.VW_SYNC_CORE = (function () {
   // ── 一顆勾是哪一版驗的（R4582） ──
   // at＝按下去的時刻、w＝當時網站的產生時間、v＝當時兩邊的程式版本、f＝當時看到的內容的指紋。
   // 沒有 w 的是以前打的勾：時刻用 t，不補指紋、也不算變了。
+  // 下一版會變的例子（next.js，next_marks.py 產的；沒有這支檔＝一個都沒有）：例子代號 → 變了什麼。
+  var NX = (window.VW_NEXT && window.VW_NEXT.ex) || {};
   var prints = {};
   // 元件 → 驗到它的那幾個例子（例子打了勾，逐元件表那一列跟著算驗過，R4583）。
   var compExs = {};
@@ -546,9 +555,10 @@ window.VW_SYNC_CORE = (function () {
         var tag = p.key.indexOf('~補') > 0 ? '<small>補做</small>' : p.key.indexOf('~真機') > 0 ? '<small>真機</small>' : '';
         if (!pageShown(p)) return;
         var nLive = D.paired ? liveDiff(p) : 0;
-        var cls = (cur === p.key ? 'cur' : '') + (p.allGray ? ' gray' : '');
+        var nNx = p.examples.filter(function (ex) { return NX[ex.id]; }).length;
+        var cls = (cur === p.key ? 'cur' : '') + (p.allGray ? ' gray' : '') + (nNx && nNx === p.examples.length ? ' nxall' : '');
         var cnt = D.paired ? (nLive ? '<small class="dn">不一樣 ' + nLive + '</small>' : '') + (p.nGray ? '<small>封住 ' + p.nGray + ' 例</small>' : '') : '';
-        h.push('<a href="#p=' + encodeURIComponent(p.key) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + esc(p.name) + tag + (changedOf(p).length ? '<small class="chg">驗過又變了</small>' : '') + (causeChanged(p) ? '<small class="chg">原因變了</small>' : '') + cnt + (m ? '<span class="dot ' + m + '"></span>' : '') + (rerunMark(p) ? '<span class="rdot ' + rerunMark(p) + '" title="11-24 重驗"></span>' : '') + '</a>');
+        h.push('<a href="#p=' + encodeURIComponent(p.key) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + esc(p.name) + (nNx ? '<span class="dot nx"></span>' : '') + tag + (changedOf(p).length ? '<small class="chg">驗過又變了</small>' : '') + (causeChanged(p) ? '<small class="chg">原因變了</small>' : '') + cnt + (m ? '<span class="dot ' + m + '"></span>' : '') + (rerunMark(p) ? '<span class="rdot ' + rerunMark(p) + '" title="11-24 重驗"></span>' : '') + '</a>');
       });
     });
     $('#toc').innerHTML = h.join('');
@@ -708,11 +718,12 @@ window.VW_SYNC_CORE = (function () {
     }
     p.examples.forEach(function (ex, ei) {
       if (!exShown(ex) || (F.diff && !exHasDiff(p, ex))) return;
-      h.push('<div class="card" id="' + esc(ex.id) + '">');
-      if (ex.title || p.examples.length > 1) h.push('<div class="ex-title">' + esc(ex.title || ('例子 ' + (ei + 1))) + '</div>');
+      var nx = NX[ex.id];
+      h.push('<div class="card' + (nx ? ' nx' : '') + '" id="' + esc(ex.id) + '">');
+      if (ex.title || p.examples.length > 1 || nx) h.push('<div class="ex-title">' + esc(ex.title || ('例子 ' + (ei + 1))) + (nx ? '<span class="dot nx"></span>' : '') + '</div>');
+      if (nx) h.push('<div class="nxline">' + esc(nx) + '</div>');
       if (D.paired && ex.gray) h.push('<div class="grayline">' + esc(ex.gray) + '</div>');
       if ((ex.stale || []).length) h.push('<div class="stale">資料已換，待重跑<details><summary>為什麼</summary>' + ex.stale.map(function (w) { return '<div>' + esc(w) + '</div>'; }).join('') + '</details></div>');
-      if (ex.drift) h.push('<div class="stale">這一例錄完之後程式又改過 ' + ex.drift[0] + ' 次（錄的時候是 ' + esc(ex.drift[1]) + '）；不一定動到這一頁，對不上時先想到這一點</div>');
       h.push(rerunHtml(ex.rerun));
       h.push(fieldI(ex, '用哪一包') + fieldI(ex, '怎麼到這一頁'));
       h.push(stepsHtml(ex.steps, '步驟', ex.gray));
@@ -1029,6 +1040,8 @@ window.VW_SYNC_CORE = (function () {
   $('#menuBtn').onclick = function (e) { e.preventDefault(); $('#toc').classList.toggle('open'); };
   // ── 打勾 ──
   $('#main').addEventListener('click', function (e) {
+    var q = e.target.closest('.ex-title .dot.nx');
+    if (q) { var ln = q.closest('.card').querySelector('.nxline'); if (ln) ln.classList.toggle('on'); return; }
     var b = e.target.closest('.check button');
     if (b) {
       var box = b.parentNode, id = box.getAttribute('data-id'), s = b.getAttribute('data-s');
